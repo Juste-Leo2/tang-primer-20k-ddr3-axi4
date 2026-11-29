@@ -36,28 +36,47 @@ if exist "%MILL_BAT%" (
 echo.
 
 :: 3. Setup oss-cad-suite
-echo [3/4] Setting up oss-cad-suite - Icarus Verilog and Verilator...
+set "OSS_REL=2026-11-28"
+set "OSS_TAG=20261128"
+set "OSS_URL=https://github.com/YosysHQ/oss-cad-suite-build/releases/download/%OSS_REL%/oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
+set "OSS_MARKER=%OSS_DIR%\.oss-cad-suite-version"
+
+echo [3/4] Setting up oss-cad-suite (%OSS_REL%) - Icarus Verilog, Verilator, Yosys, nextpnr, Apicula...
 if not exist "%TOOLS_DIR%" mkdir "%TOOLS_DIR%"
 
-if exist "%OSS_DIR%\bin\iverilog.exe" (
-    echo [OK] oss-cad-suite is already installed in tools\oss-cad-suite.
-    goto :check_dlls
+set "OSS_INSTALLED_TAG="
+if exist "%OSS_MARKER%" set /p OSS_INSTALLED_TAG=<"%OSS_MARKER%"
+
+if /i not "%~1"=="--force" (
+    if exist "%OSS_DIR%\bin\iverilog.exe" (
+        if "%OSS_INSTALLED_TAG%"=="%OSS_TAG%" (
+            echo [OK] oss-cad-suite %OSS_REL% is already installed in tools\oss-cad-suite.
+            goto :setup_w64
+        )
+    )
 )
 
-set "OSS_TGZ=%TOOLS_DIR%\oss-cad-suite-windows-x64.tgz"
-echo Downloading oss-cad-suite Windows x64 package...
+set "OSS_TGZ=%TOOLS_DIR%\oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
+echo Downloading oss-cad-suite Windows x64 package (%OSS_REL%)...
 echo This download may take a few minutes depending on your network speed.
-curl.exe -fLo "%OSS_TGZ%" "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-09-06/oss-cad-suite-windows-x64-20260906.tgz"
+curl.exe -fLo "%OSS_TGZ%" "%OSS_URL%"
 if errorlevel 1 goto :error_download
+
+if exist "%OSS_DIR%" (
+    echo Removing previous oss-cad-suite installation...
+    rmdir /s /q "%OSS_DIR%"
+)
 
 echo Unpacking oss-cad-suite into tools folder...
 tar.exe -xzf "%OSS_TGZ%" -C "%TOOLS_DIR%"
 if errorlevel 1 goto :error_unpack
 
+> "%OSS_MARKER%" echo %OSS_TAG%
 echo Cleaning up temporary archive file...
 del /f /q "%OSS_TGZ%"
-echo [OK] oss-cad-suite installed successfully.
+echo [OK] oss-cad-suite %OSS_REL% installed successfully.
 
+:setup_w64
 :: 4. Setup w64devkit (sh/make/gcc for Verilator C++ builds in unit tests)
 echo [4/4] Setting up w64devkit - sh, make and gcc for Verilator...
 if exist "%W64_DIR%\bin\sh.exe" (
