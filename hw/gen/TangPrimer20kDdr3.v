@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : TangPrimer20kDdr3
-// Git hash  : ed27e16b8e1e20d55b845f84b09ab74d7c744ad2
-// Date      : 28/11/2026, 10:43:00
+// Git hash  : 72c428c3190123e9d0525e48168640e555f5394c
+// Date      : 02/12/2026, 16:11:11
 
 `timescale 1ns/1ps
 
@@ -5975,8 +5975,8 @@ module Ddr3ControllerCore (
   assign when_Ddr3ControllerCore_l576 = (io_phy_dq_raw[0] && io_phy_dq_raw[8]);
   assign when_Ddr3ControllerCore_l541 = (wlVoteN == 3'b011);
   assign when_Ddr3ControllerCore_l550 = (wlevel_tries == 9'h1ff);
-  assign when_Ddr3ControllerCore_l565 = ((wlevel_cnt == 4'b0001) && (8'h08 <= wstep));
-  assign when_Ddr3ControllerCore_l554 = (! (3'b010 <= _zz_when_Ddr3ControllerCore_l554));
+  assign when_Ddr3ControllerCore_l565 = (wlevel_cnt == 4'b0001);
+  assign when_Ddr3ControllerCore_l554 = ((! (3'b010 <= _zz_when_Ddr3ControllerCore_l554)) || (wstep < 8'h08));
   assign when_Ddr3ControllerCore_l712 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
   assign when_Ddr3ControllerCore_l717 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
   assign when_Ddr3ControllerCore_l737 = (scanOn && ((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)));

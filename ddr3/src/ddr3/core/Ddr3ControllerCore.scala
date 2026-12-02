@@ -551,18 +551,18 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlevel_done := True
               wstep := B"8'hFF"
               setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
-            } elsewhen(!wlVerdict) {
+            } elsewhen(!wlVerdict || wstep.asUInt < 8) {
+              // Warmup: never lock below wstep 8. The first strobes after
+              // entering WL mode can sample stale DQ (HW locked W=00 with
+              // n=02 on what looks like a startup remnant, not a window).
+              // Keep advancing wstep and resetting wlevel_cnt across 0-7 so
+              // an early edge (< 8) does not stall until the 511 watchdog.
               wstep := (wstep.asUInt + 1).asBits
               wlevel_cnt := 0
               cycle := config.WLMRD / 4 - 1 // loop back
             } otherwise {
               wlevel_cnt := wlevel_cnt + 1
-              // Warmup: never lock below wstep 8. The first strobes after
-              // entering WL mode can sample stale DQ (HW locked W=00 with
-              // n=02 on what looks like a startup remnant, not a window).
-              // The scan still visits 0-7 (map stays complete), it just
-              // cannot lock there.
-              when(wlevel_cnt === config.wlevelCount - 1 && wstep.asUInt >= 8) {
+              when(wlevel_cnt === config.wlevelCount - 1) {
                 wlevel_done := True
                 // Apply the lock offset (default 0 = lock where counted).
                 wstep := (wstep.asUInt.resize(9).asSInt + S(config.WL_LOCK_OFF, 9 bits))(7 downto 0).asBits
