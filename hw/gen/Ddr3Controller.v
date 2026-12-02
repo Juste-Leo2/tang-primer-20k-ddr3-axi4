@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : Ddr3Controller
-// Git hash  : 72c428c3190123e9d0525e48168640e555f5394c
-// Date      : 02/12/2026, 16:11:09
+// Git hash  : be9fc82d0349b7234a3b2559876eab220f558633
+// Date      : 02/12/2026, 19:19:15
 
 `timescale 1ns/1ps
 
@@ -1101,14 +1101,14 @@ module GowinDdr3Phy (
   (* async_reg = "true" *) reg                 fclkRstArea_s0_io;
   (* async_reg = "true" *) reg                 fclkRstArea_s1_cmd;
   (* async_reg = "true" *) reg                 fclkRstArea_s0_io_regNext;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dqs0;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dqs1;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq0a;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq0b;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq1a;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq1b;
-  (* syn_keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_a;
-  (* syn_keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_b;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dqs0;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dqs1;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq0a;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq0b;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq1a;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq1b;
+  (* syn_keep = 1 , keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_a;
+  (* syn_keep = 1 , keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_b;
   wire       [2:0]    dqs_waddr_0;
   wire       [2:0]    dqs_waddr_1;
   wire       [2:0]    dqs_raddr_0;

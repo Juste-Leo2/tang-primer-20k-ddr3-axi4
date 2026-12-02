@@ -271,9 +271,16 @@ def main() -> int:
             if not cfg["yosys_lib"].exists():
                 raise SystemExit(f"[yosys] --yosys-lib not found: {cfg['yosys_lib']}")
             ys_lines.append(f"read_verilog -lib {cfg['yosys_lib'].as_posix()}")
+        ys_lines.append("read_verilog -specify -DTIMING=1 -lib +/gowin/cells_sim.v")
+        if cfg["yosys_lib"] is None:
+            ys_lines.append("read_verilog -specify -DTIMING=1 -lib +/gowin/cells_xtra_gw2a.v")
         v_list = " ".join(p.as_posix() for p in [top_v, *extra_vs])
         ys_lines.append(f"read_verilog {v_list}")
-        ys_lines.append(f"synth_gowin -top {top} -family gw2a -json {synth_json.as_posix()}")
+        ys_lines.append(f"hierarchy -check -top {top}")
+        ys_lines.append("proc")
+        # Preserve explicit `(* keep = 1 *)` registers across opt_merge/opt_dff.
+        ys_lines.append("setattr -set keep 1 w:* a:keep=1 %i %ci")
+        ys_lines.append(f"synth_gowin -top {top} -family gw2a -run coarse: -json {synth_json.as_posix()}")
         synth_ys.write_text("\n".join(ys_lines) + "\n", encoding="utf-8")
 
         rc, out = run_step(
