@@ -93,6 +93,20 @@ This project would not have been possible without:
 - **[nand2mario/ddr3-tang-primer-20k](https://github.com/nand2mario/ddr3-tang-primer-20k)** for the foundational Tang Primer 20K pin constraints, PLL setup, and reference Gowin DDR3 PHY bring-up.
 - **LLM coding assistants** that greatly helped throughout architecture, bring-up, debugging, and verification: **Gemini** (via **Antigravity**) and **DeepSeek** (via **OpenCode**).
 
+<table>
+  <tr>
+    <td align="center" width="180">
+      <a href="https://www.pcbway.com/">
+        <img src="doc/pcbway.jpg" alt="PCBWay Logo" width="140" />
+      </a>
+    </td>
+    <td>
+      Supported by <a href="https://www.pcbway.com/">PCBWay</a> for upcoming custom FPGA hardware prototypes.
+    </td>
+  </tr>
+</table>
+
+
 ## License
 
 - **SpinalHDL implementation & scripts:** [MIT License](LICENSE), Léonard Adamo ([Juste-Leo2](https://github.com/Juste-Leo2))
