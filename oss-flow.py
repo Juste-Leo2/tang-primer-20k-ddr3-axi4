@@ -304,9 +304,11 @@ def main() -> int:
             pnr_json.unlink()
 
         seeds = [s.strip() for s in args.seeds.split(",") if s.strip()]
+        default_sdc = REPO / "src" / "ddr3_nextpnr.sdc"
+        sdc_path = args.sdc if args.sdc else (default_sdc if default_sdc.exists() else None)
         timing_flags = (
-            ["--sdc", to_wsl_path(args.sdc) if cfg["nextpnr_mode"] == "wsl" else str(args.sdc)]
-            if args.sdc
+            ["--sdc", to_wsl_path(sdc_path) if cfg["nextpnr_mode"] == "wsl" else str(sdc_path), "--ignore-rel-clk"]
+            if sdc_path is not None
             else ["--freq", str(args.freq)]
         )
 
