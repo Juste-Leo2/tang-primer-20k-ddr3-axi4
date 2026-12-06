@@ -35,6 +35,7 @@ class Ddr3MemtestEngine(
     val best_score       = in UInt(4 bits)
     val dbg_state        = in Bits(4 bits)
     val dbg_cal          = in Bits(32 bits) default(0)
+    val dbg_wsweep       = in Bits(160 bits) default(0)
 
     // User outputs
     val uart_tx          = out Bool()
@@ -204,6 +205,7 @@ class Ddr3MemtestEngine(
     val sWaitCalib: State     = new State
     val sPrintCalib: State    = new State
     val sPrintBanner: State   = new State
+    val sPrintSweep: State    = new State
     val sSingleWriteAW: State = new State
     val sSingleWriteW: State  = new State
     val sSingleWriteB: State  = new State
@@ -355,8 +357,43 @@ class Ddr3MemtestEngine(
           is(44) { nextPrintChar := 0x0A; nextPrintValid := True; msgIndex := msgIndex + 1 } // \n
           default {
             msgIndex := 0
-            goto(sSingleWriteAW)
+            goto(sPrintSweep)
           }
+        }
+      }
+    }
+
+    val wsweepNibbles = Vec(Bits(4 bits), 40)
+    for (i <- 0 until 40) {
+      wsweepNibbles(i) := io.dbg_wsweep(i * 4 + 3 downto i * 4)
+    }
+
+    // Sweep diagnostic line: "[W00-39] " + 40 hex scores (W=0..39) + "\r\n"
+    sPrintSweep.whenIsActive {
+      when(canPrint) {
+        when(msgIndex < 9) {
+          switch(msgIndex) {
+            is(0) { nextPrintChar := 0x5B; nextPrintValid := True; msgIndex := msgIndex + 1 } // [
+            is(1) { nextPrintChar := 0x57; nextPrintValid := True; msgIndex := msgIndex + 1 } // W
+            is(2) { nextPrintChar := 0x30; nextPrintValid := True; msgIndex := msgIndex + 1 } // 0
+            is(3) { nextPrintChar := 0x30; nextPrintValid := True; msgIndex := msgIndex + 1 } // 0
+            is(4) { nextPrintChar := 0x2D; nextPrintValid := True; msgIndex := msgIndex + 1 } // -
+            is(5) { nextPrintChar := 0x33; nextPrintValid := True; msgIndex := msgIndex + 1 } // 3
+            is(6) { nextPrintChar := 0x39; nextPrintValid := True; msgIndex := msgIndex + 1 } // 9
+            is(7) { nextPrintChar := 0x5D; nextPrintValid := True; msgIndex := msgIndex + 1 } // ]
+            is(8) { nextPrintChar := 0x20; nextPrintValid := True; msgIndex := msgIndex + 1 } // ' '
+          }
+        } elsewhen(msgIndex < 49) {
+          nextPrintChar := nibbleToAscii(wsweepNibbles((msgIndex - 9).resize(6)))
+          nextPrintValid := True
+          msgIndex := msgIndex + 1
+        } elsewhen(msgIndex === 49) {
+          nextPrintChar := 0x0D; nextPrintValid := True; msgIndex := msgIndex + 1
+        } elsewhen(msgIndex === 50) {
+          nextPrintChar := 0x0A; nextPrintValid := True; msgIndex := msgIndex + 1
+        } otherwise {
+          msgIndex := 0
+          goto(sSingleWriteAW)
         }
       }
     }
