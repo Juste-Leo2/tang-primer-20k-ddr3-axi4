@@ -34,6 +34,7 @@ class Ddr3MemtestEngine(
     val best_rot         = in UInt(3 bits)
     val best_score       = in UInt(4 bits)
     val dbg_state        = in Bits(4 bits)
+    val dbg_cal          = in Bits(32 bits) default(0)
 
     // User outputs
     val uart_tx          = out Bool()
@@ -339,8 +340,19 @@ class Ddr3MemtestEngine(
           is(29) { nextPrintChar := 0x43; nextPrintValid := True; msgIndex := msgIndex + 1 } // C
           is(30) { nextPrintChar := 0x3D; nextPrintValid := True; msgIndex := msgIndex + 1 } // =
           is(31) { nextPrintChar := nibbleToAscii(io.best_score.asBits.resized); nextPrintValid := True; msgIndex := msgIndex + 1 }
-          is(32) { nextPrintChar := 0x0D; nextPrintValid := True; msgIndex := msgIndex + 1 } // \r
-          is(33) { nextPrintChar := 0x0A; nextPrintValid := True; msgIndex := msgIndex + 1 } // \n
+          is(32) { nextPrintChar := 0x20; nextPrintValid := True; msgIndex := msgIndex + 1 } // ' '
+          is(33) { nextPrintChar := 0x44; nextPrintValid := True; msgIndex := msgIndex + 1 } // D
+          is(34) { nextPrintChar := 0x3D; nextPrintValid := True; msgIndex := msgIndex + 1 } // =
+          is(35) { nextPrintChar := nibbleToAscii(io.dbg_cal(31 downto 28)); nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(36) { nextPrintChar := nibbleToAscii(io.dbg_cal(27 downto 24)); nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(37) { nextPrintChar := nibbleToAscii(io.dbg_cal(23 downto 20)); nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(38) { nextPrintChar := nibbleToAscii(io.dbg_cal(19 downto 16)); nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(39) { nextPrintChar := nibbleToAscii(io.dbg_cal(15 downto 12)); nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(40) { nextPrintChar := nibbleToAscii(io.dbg_cal(11 downto 8));  nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(41) { nextPrintChar := nibbleToAscii(io.dbg_cal(7 downto 4));   nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(42) { nextPrintChar := nibbleToAscii(io.dbg_cal(3 downto 0));   nextPrintValid := True; msgIndex := msgIndex + 1 }
+          is(43) { nextPrintChar := 0x0D; nextPrintValid := True; msgIndex := msgIndex + 1 } // \r
+          is(44) { nextPrintChar := 0x0A; nextPrintValid := True; msgIndex := msgIndex + 1 } // \n
           default {
             msgIndex := 0
             goto(sSingleWriteAW)

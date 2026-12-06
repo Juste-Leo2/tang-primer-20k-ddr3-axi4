@@ -38,6 +38,7 @@ class Ddr3Axi4(
     val best_rot         = out UInt(3 bits)
     val best_score       = out UInt(4 bits)
     val dbg_state        = out Bits(4 bits)
+    val dbg_cal          = out Bits(32 bits)
 
     // Physical DDR3 memory pads (tang20k.cst constraints)
     val pad     = master(Ddr3Pins(config.rowWidth, config.bankWidth))
@@ -97,6 +98,7 @@ class Ddr3Axi4(
     io.best_rot         := ctrl.io.best_rot
     io.best_score       := ctrl.io.best_score
     io.dbg_state        := ctrl.io.dbg_state
+    io.dbg_cal          := ctrl.io.dbg_cal
   }
 }
 

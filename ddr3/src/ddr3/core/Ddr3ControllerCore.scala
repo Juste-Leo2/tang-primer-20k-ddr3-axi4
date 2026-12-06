@@ -26,6 +26,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
     val best_rot         = out UInt(3 bits)
     val best_score       = out UInt(4 bits)
     val dbg_state        = out Bits(4 bits)
+    val dbg_cal          = out Bits(32 bits)
 
     // Direct interface to GowinDdr3Phy
     val phy = Ddr3CorePhyIo(config)
@@ -164,6 +165,17 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   val bestWSel      = Reg(Bits(3 bits)) init(B"3'd0")
   val bestWRot      = Reg(UInt(3 bits)) init(0)
   val bestWMode     = Reg(UInt(2 bits)) init(0)
+  // Passive calibration diagnostics packed into io.dbg_cal (no FSM impact):
+  // [31:24]=wlWstep, [23]=wlAt0, [22]=wlAt7, [21:20]=wrMode,
+  // [19:16]=scoreT0, [15:12]=scoreT1, [11:8]=scoreT2, [7:0]=missMask
+  val dbg_wlWstep   = Reg(Bits(8 bits)) init(0)
+  val dbg_wlFlags   = Reg(Bits(2 bits)) init(0)
+  val dbg_scoreT0   = Reg(Bits(4 bits)) init(B"4'hF")
+  val dbg_scoreT1   = Reg(Bits(4 bits)) init(B"4'hF")
+  val dbg_scoreT2   = Reg(Bits(4 bits)) init(B"4'hF")
+  val dbg_missMask  = Reg(Bits(8 bits)) init(0)
+  val best0Miss     = Reg(Bits(8 bits)) init(0)
+  val bestWMiss     = Reg(Bits(8 bits)) init(0)
 
   // DLL read-delay sweep, RELATIVE to the DLL lock, via the DQS dynamic
   // steppers (RLOADN/RMOVE/RDIR). Measured facts
@@ -542,6 +554,8 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlVoteN := 0
               wlVoteCnt := 0
               wlevel_tries := wlevel_tries + 1
+              when(wlevel_tries === 0 && wlVerdict) { dbg_wlFlags(0) := True }
+              when(wstep === 7 && wlVerdict)        { dbg_wlFlags(1) := True }
             // Watchdog: after 2 full wstep turns with no lock, stop looping
             // and continue with a sentinel (W=FF on UART). A silent infinite
             // loop here bricks the board with zero diagnostics; the data-eye
@@ -550,6 +564,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
             when(wlevel_tries === 511) {
               wlevel_done := True
               wstep := B"8'hFF"
+              dbg_wlWstep := B"8'hFF"
               setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
             } elsewhen(!wlVerdict || wstep.asUInt < 8) {
               // Warmup: never lock below wstep 8. The first strobes after
@@ -564,6 +579,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlevel_cnt := wlevel_cnt + 1
               when(wlevel_cnt === config.wlevelCount - 1) {
                 wlevel_done := True
+                dbg_wlWstep := wstep
                 // Apply the lock offset (default 0 = lock where counted).
                 wstep := (wstep.asUInt.resize(9).asSInt + S(config.WL_LOCK_OFF, 9 bits))(7 downto 0).asBits
                 setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
@@ -633,6 +649,12 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               bestWSel := 0
               bestWRot := 0
               bestWMode := 0
+              dbg_scoreT0 := B"4'hF"
+              dbg_scoreT1 := B"4'hF"
+              dbg_scoreT2 := B"4'hF"
+              dbg_missMask := 0
+              best0Miss := 0
+              bestWMiss := 0
             }
             rcalib_cnt := 0
             rcalib_tries := 0
@@ -1014,6 +1036,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                 bestPos := rclkpos
                 bestSel := rclksel
                 bestRot := sweepRot
+                dbg_missMask := rotScorer.sweepMiss
               }
               rclksel := (rclksel.asUInt + 1).asBits
               when(rclksel === 7) {
@@ -1049,6 +1072,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                         best0Pos := bestPos
                         best0Sel := bestSel
                         best0Rot := bestRot
+                        best0Miss := dbg_missMask
                       }
                       when(tryMode < maxTryMode) {
                         val nextM = (tryMode + 1).resize(2)
@@ -1064,6 +1088,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                           bestSel := best0Sel
                           bestRot := best0Rot
                           wrMode := bestMode
+                          dbg_missMask := best0Miss
                         }
                         shiftCalDone := True
                         if (!config.isSimulation) dllSweepDone := True
@@ -1216,6 +1241,9 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                   // locks real.
                   when(!training) {
                     if (!config.isSimulation) {
+                      when(wTry === 0) { dbg_scoreT0 := bestCnt.asBits }
+                      when(wTry === 1) { dbg_scoreT1 := bestCnt.asBits }
+                      when(wTry === 2) { dbg_scoreT2 := bestCnt.asBits }
                       when(bestCnt < 8 && wTry < 2) {
                         when(wTry === 0 || bestCnt > bestWCnt) {
                           bestWCnt := bestCnt
@@ -1224,6 +1252,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                           bestWSel := bestSel
                           bestWRot := bestRot
                           bestWMode := wrMode
+                          bestWMiss := dbg_missMask
                         }
                         when(wTry === 0) {
                           wBase := wstep
@@ -1256,6 +1285,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                           bestSel := bestWSel
                           bestRot := bestWRot
                           wrMode := bestWMode
+                          dbg_missMask := bestWMiss
                         }
                         rcalib_done := True
                         setCmd(0, CMD_PreCharge, B"3'b0", B"0".resized)
@@ -1913,6 +1943,14 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
     bestWSel := 0
     bestWRot := 0
     bestWMode := 0
+    dbg_wlWstep := 0
+    dbg_wlFlags := 0
+    dbg_scoreT0 := B"4'hF"
+    dbg_scoreT1 := B"4'hF"
+    dbg_scoreT2 := B"4'hF"
+    dbg_missMask := 0
+    best0Miss := 0
+    bestWMiss := 0
     rotScorer.resetScorer()
     training := True
     trainDone := False
@@ -2006,6 +2044,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   io.best_rot         := bestRot
   io.best_score       := bestCnt
   io.dbg_state        := state.asBits
+  io.dbg_cal          := dbg_wlWstep ## dbg_wlFlags ## wrMode.asBits ## dbg_scoreT0 ## dbg_scoreT1 ## dbg_scoreT2 ## dbg_missMask
 
   Ddr3FormalProps.bind(this)
 }

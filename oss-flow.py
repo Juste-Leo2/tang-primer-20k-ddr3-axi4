@@ -30,13 +30,13 @@ PRESETS = {
         "Ddr3TesterTop",
         "hw/gen/Ddr3TesterTop.v",
         ["src/gowin_rpll/gowin_rpll.v"],
-        "src/tang20k.cst",
+        "src/tang20k_nextpnr.cst",
     ),
     "demo": (
         "Ddr3UartDemoTop",
         "hw/gen/Ddr3UartDemoTop.v",
         ["src/gowin_rpll/gowin_rpll.v"],
-        "src/tang20k.cst",
+        "src/tang20k_nextpnr.cst",
     ),
 }
 
@@ -208,6 +208,10 @@ def main() -> int:
     ap.add_argument("--freq", type=float, default=75.94, help="Global nextpnr target MHz when no --sdc is used")
     ap.add_argument("--sdc", type=Path, default=None, help="Optional nextpnr-compatible SDC file")
     ap.add_argument("--seeds", default="1,2,3,4,5", help="Comma-separated nextpnr seeds to try until PASS")
+    ap.add_argument("--timing-weight", type=int, default=40, help="nextpnr --placer-heap-timingweight (default: 40)")
+    ap.add_argument("--critexp", type=int, default=4, help="nextpnr --placer-heap-critexp (default: 4)")
+    ap.add_argument("--no-tmg-ripup", action="store_true", help="Disable nextpnr --tmg-ripup")
+    ap.add_argument("--no-timing-allow-fail", action="store_true", help="Fail nextpnr when tightened SDC misses Fmax")
     ap.add_argument("--cst", type=Path, default=None, help="Override .cst constraints file")
     ap.add_argument("--yosys", default=None, help="Path to yosys binary")
     ap.add_argument("--yosys-lib", default=None, help="Path to Gowin blackbox lib (e.g. cells_xtra_gw2a.v)")
@@ -311,6 +315,12 @@ def main() -> int:
             if sdc_path is not None
             else ["--freq", str(args.freq)]
         )
+        if not args.no_tmg_ripup:
+            timing_flags.append("--tmg-ripup")
+        timing_flags.extend(["--placer-heap-timingweight", str(args.timing_weight)])
+        timing_flags.extend(["--placer-heap-critexp", str(args.critexp)])
+        if not args.no_timing_allow_fail:
+            timing_flags.append("--timing-allow-fail")
 
         passed_seed = None
         for seed in seeds:
