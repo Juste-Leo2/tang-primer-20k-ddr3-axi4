@@ -55,6 +55,7 @@ case class Ddr3Status() extends Bundle {
   val best_rot         = UInt(3 bits)
   val best_score       = UInt(4 bits)
   val dbg_state        = Bits(4 bits)
+  val dbg_cal          = Bits(32 bits)
 }
 
 /** Direct interface between Ddr3ControllerCore and GowinDdr3Phy. */
