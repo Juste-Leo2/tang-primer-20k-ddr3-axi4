@@ -71,6 +71,7 @@ case class Ddr3CorePhyIo(config: Ddr3Config) extends Bundle {
   val dq_raw       = in Bits(16 bits)
 
   val dqs_hold     = out Bool()
+  val dqs_hold_hi  = if (!config.isSimulation) (out Bool()) else null
   val wstep        = out Bits(8 bits)
   val rloadn       = out Bool()
   val rmove        = out Bool()
@@ -78,6 +79,7 @@ case class Ddr3CorePhyIo(config: Ddr3Config) extends Bundle {
   val rclkpos      = out Bits(2 bits)
   val rclksel      = out Bits(3 bits)
   val dqs_read     = out Bits(4 bits)
+  val dqs_read_hi  = if (!config.isSimulation) (out Bits(4 bits)) else null
   val dq_out       = out Vec(Bits(16 bits), 8)
   val dq_oen       = out Bits(4 bits)
   val dqs_out      = out Bits(8 bits)
