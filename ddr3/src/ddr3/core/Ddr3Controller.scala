@@ -32,6 +32,7 @@ class Ddr3Controller(val config: Ddr3Config = Ddr3Config()) extends Component {
     val best_score       = out UInt(4 bits)
     val dbg_state        = out Bits(4 bits)
     val dbg_cal          = out Bits(32 bits)
+    val dbg_wsweep       = out Bits(160 bits)
 
     // Physical DDR3 memory pads (matches tang20k.cst constraints)
     val pad = master(Ddr3Pins(config.rowWidth, config.bankWidth))
@@ -111,4 +112,5 @@ class Ddr3Controller(val config: Ddr3Config = Ddr3Config()) extends Component {
   io.best_score       := coreArea.core.io.best_score
   io.dbg_state        := coreArea.core.io.dbg_state
   io.dbg_cal          := coreArea.core.io.dbg_cal
+  io.dbg_wsweep       := coreArea.core.io.dbg_wsweep
 }

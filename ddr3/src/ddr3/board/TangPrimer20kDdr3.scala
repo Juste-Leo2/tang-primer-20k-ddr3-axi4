@@ -97,6 +97,7 @@ class TangPrimer20kDdr3(
   io.status.best_score       := ddr3.io.best_score
   io.status.dbg_state        := ddr3.io.dbg_state
   io.status.dbg_cal          := ddr3.io.dbg_cal
+  io.status.dbg_wsweep       := ddr3.io.dbg_wsweep
 }
 
 object TangPrimer20kDdr3 {

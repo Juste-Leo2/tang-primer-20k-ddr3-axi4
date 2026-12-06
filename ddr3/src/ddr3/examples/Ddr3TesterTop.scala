@@ -101,6 +101,7 @@ class Ddr3TesterTop(
       engine.io.best_score       := ddr3.io.status.best_score.addTag(crossClockDomain)
       engine.io.dbg_state        := ddr3.io.status.dbg_state.addTag(crossClockDomain)
       engine.io.dbg_cal          := ddr3.io.status.dbg_cal.addTag(crossClockDomain)
+      engine.io.dbg_wsweep       := ddr3.io.status.dbg_wsweep.addTag(crossClockDomain)
     } else {
       engine.io.pll_lock         := ddr3.io.pll_lock
       engine.io.init_done        := ddr3.io.status.init_done
@@ -113,6 +114,7 @@ class Ddr3TesterTop(
       engine.io.best_score       := ddr3.io.status.best_score
       engine.io.dbg_state        := ddr3.io.status.dbg_state
       engine.io.dbg_cal          := ddr3.io.status.dbg_cal
+      engine.io.dbg_wsweep       := ddr3.io.status.dbg_wsweep
     }
 
     io.uart_txp := engine.io.uart_tx
