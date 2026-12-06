@@ -282,8 +282,8 @@ def main() -> int:
         ys_lines.append(f"read_verilog {v_list}")
         ys_lines.append(f"hierarchy -check -top {top}")
         ys_lines.append("proc")
-        # Preserve explicit `(* keep = 1 *)` registers across opt_merge/opt_dff.
-        ys_lines.append("setattr -set keep 1 w:* a:keep=1 %i %ci")
+        # Preserve explicit `(* keep = 1 *)` registers across submodules in opt_merge/opt_dff.
+        ys_lines.append("setattr -set keep 1 */w:* */a:keep=1 %i %ci")
         ys_lines.append(f"synth_gowin -top {top} -family gw2a -run coarse: -json {synth_json.as_posix()}")
         synth_ys.write_text("\n".join(ys_lines) + "\n", encoding="utf-8")
 

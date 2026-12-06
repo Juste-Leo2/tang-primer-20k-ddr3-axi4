@@ -50,7 +50,7 @@ class Ddr3Controller(val config: Ddr3Config = Ddr3Config()) extends Component {
   }
 
   // 2. Instantiation of PHY Layer
-  val phy = new GowinDdr3Phy(config.rowWidth, config.bankWidth)
+  val phy = new GowinDdr3Phy(config.rowWidth, config.bankWidth, hasHiDqsCtrl = !config.isSimulation)
 
   // Clock routing to PHY
   phy.io.pclk   := io.pclk
@@ -80,7 +80,9 @@ class Ddr3Controller(val config: Ddr3Config = Ddr3Config()) extends Component {
   phy.io.CKE          := coreArea.core.io.phy.CKE
   phy.io.resetn_delay := coreArea.core.io.phy.resetn_delay
   if (!config.isSimulation) {
-    phy.io.wser_rst := coreArea.core.io.phy.wser_rst
+    phy.io.wser_rst    := coreArea.core.io.phy.wser_rst
+    phy.io.dqs_hold_hi := coreArea.core.io.phy.dqs_hold_hi
+    phy.io.dqs_read_hi := coreArea.core.io.phy.dqs_read_hi
   }
 
   coreArea.core.io.phy.dlllock    := phy.io.dlllock

@@ -115,7 +115,12 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   val rclkpos      = Reg(Bits(2 bits)) init(if (config.isSimulation) B"2'd0" else B"2'd0")
   val rclksel      = Reg(Bits(3 bits)) init(if (config.isSimulation) B"3'd0" else B"3'd0")
   val rburst_seen  = Reg(Bits(2 bits)) init(0)
-  val dqs_hold     = RegInit(False)
+  val dqs_hold     = RegInit(False) addAttribute("syn_keep", 1) addAttribute("keep", 1)
+  val dqs_hold_hi  = if (!config.isSimulation) (RegInit(False) addAttribute("syn_keep", 1) addAttribute("keep", 1)) else null
+  def setDqsHold(v: Bool): Unit = {
+    dqs_hold := v
+    if (!config.isSimulation) { dqs_hold_hi := v }
+  }
 
   // Data-eye training (option 2): a known pattern is written once to block 0
   // through the normal WRITE path, then the read sweep compares full 128-bit
@@ -408,9 +413,11 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   // burst overwrite every slot.
   val rdCyc = rclkpos.asUInt.resize(7) + config.RCD / 4
   val rotSplit = (bestRot =/= 0).asUInt.resize(7)
-  val dqs_read = Reg(Bits(4 bits)) init(0)
-  dqs_read := 0
+  val dqs_read    = if (config.isSimulation) Reg(Bits(4 bits)) init(0) else null
+  val dqs_read_lo = if (!config.isSimulation) (RegInit(False) addAttribute("syn_keep", 1) addAttribute("keep", 1)) else null
+  val dqs_read_hi = if (!config.isSimulation) (RegInit(False) addAttribute("syn_keep", 1) addAttribute("keep", 1)) else null
   if (config.isSimulation) {
+    dqs_read := 0
     when(state === Ddr3State.READ_CALIB &&
          (cycle === rdCyc || cycle === rdCyc + 1 || cycle === rdCyc + 2 || cycle === rdCyc + 3)) {
       dqs_read := B"4'b1111"
@@ -423,13 +430,17 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
       dqs_read := B"4'b1111"
     }
   } else {
+    dqs_read_lo := False
+    dqs_read_hi := False
     when(state === Ddr3State.READ_CALIB &&
          (cycle >= rdCyc && cycle <= rdCyc + 7 && cycle <= 10)) {
-      dqs_read := B"4'b1111"
+      dqs_read_lo := True
+      dqs_read_hi := True
     }
     when(state === Ddr3State.READ &&
          (cycle >= rdCyc && cycle <= (rdCyc + 7 + rotSplit + rdExtraCnt.resize(7)) && cycle <= (U(10, 7 bits) + rotSplit + rdExtraCnt.resize(7)))) {
-      dqs_read := B"4'b1111"
+      dqs_read_lo := True
+      dqs_read_hi := True
     }
   }
 
@@ -462,7 +473,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
     dqs_oen := B"4'b1111"
     dq_oen  := B"4'b1111"
     dqs_out := 0
-    dqs_hold := False
+    setDqsHold(False)
     if (!config.isSimulation) { wser_rst := False }
 
     val fsmPaused = if (!config.isSimulation) (wserRstCnt =/= 0) else False
@@ -635,7 +646,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
         switch(cycle) {
           is(0) {
             setCmd(0, CMD_BankActivate, B"3'b0", B"0".resized)
-            dqs_hold := True // deterministic W/R start for the sweep
+            setDqsHold(True) // deterministic W/R start for the sweep
             when(bistReturn) {
               // BIST-write return: the write's auto-precharge closed the row
               // and the ACT above re-opens it. All pass state (tries, bests,
@@ -854,7 +865,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                     // position kept, no reload). Loops like every transient
                     // slot (same stall precedent as the anchor).
                     when(pinLeft =/= 0) {
-                      dqs_hold := True
+                      setDqsHold(True)
                       s1Side := s0Side
                       s1Mag := s0Mag
                       s2Side := s1Side
@@ -1508,7 +1519,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               state         := Ddr3State.WRITE
               cycle         := (isRowHit ? U(config.RCD / 4, 7 bits) | U(1, 7 bits))
             } otherwise {
-              dqs_hold      := True
+              setDqsHold(True)
               rdStreamOpen  := True
               rdHavePending := False
               rdExtraCnt    := 0
@@ -1543,7 +1554,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               state         := Ddr3State.WRITE
               cycle         := 1
             } otherwise {
-              dqs_hold      := True
+              setDqsHold(True)
               rdStreamOpen  := True
               rdHavePending := False
               rdExtraCnt    := 0
@@ -1988,8 +1999,13 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
     for (i <- 0 until 8) {
       dq_out(i) := 0
     }
-    dqs_read := 0
-    dqs_hold := False
+    if (config.isSimulation) {
+      dqs_read := 0
+    } else {
+      dqs_read_lo := False
+      dqs_read_hi := False
+    }
+    setDqsHold(False)
     tick_counter := (if (config.isSimulation) U(1, 17 bits) else U(60000, 17 bits))
     tick := False
     cycle := 0
@@ -2110,6 +2126,9 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
 
   // Connect control ports to PHY
   io.phy.dqs_hold     := dqs_hold
+  if (!config.isSimulation) {
+    io.phy.dqs_hold_hi := dqs_hold_hi
+  }
   io.phy.wstep        := wstep
   // RLOADN rule (load-bearing, see sweep): track (low) before any sweep and
   // during anchor windows, hold (high) everywhere else -- from the first
@@ -2120,7 +2139,12 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   io.phy.rdir         := rdir
   io.phy.rclkpos      := rclkpos
   io.phy.rclksel      := rclksel
-  io.phy.dqs_read     := dqs_read
+  if (config.isSimulation) {
+    io.phy.dqs_read := dqs_read
+  } else {
+    io.phy.dqs_read    := B(4 bits, default -> dqs_read_lo)
+    io.phy.dqs_read_hi := B(4 bits, default -> dqs_read_hi)
+  }
   io.phy.dq_out       := dq_out
   io.phy.dq_oen       := dq_oen
   io.phy.dqs_out      := dqs_out

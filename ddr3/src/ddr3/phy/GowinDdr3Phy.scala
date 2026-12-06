@@ -13,7 +13,7 @@ import spinal.lib._
  * - 2x OSER8_MEM for DM lanes
  * - OSER8 for address, bank address, and command lines (nRAS, nCAS, nWE)
  */
-class GowinDdr3Phy(rowWidth: Int = 14, bankWidth: Int = 3) extends Component {
+class GowinDdr3Phy(rowWidth: Int = 14, bankWidth: Int = 3, hasHiDqsCtrl: Boolean = false) extends Component {
   val io = new Bundle {
     // Clocks and resets
     val pclk        = in Bool() // Primary clock (~100 MHz)
@@ -23,6 +23,7 @@ class GowinDdr3Phy(rowWidth: Int = 14, bankWidth: Int = 3) extends Component {
 
     // Controller inputs
     val dqs_hold    = in Bool()
+    val dqs_hold_hi = if (hasHiDqsCtrl) (in Bool()) else null
     val wstep       = in Bits(8 bits)
     // Dynamic read-delay steppers (vendor-intended fine mover, driven by read
     // calibration). RLOADN=0 reloads the read tap (rstep) from the live DLL
@@ -36,6 +37,7 @@ class GowinDdr3Phy(rowWidth: Int = 14, bankWidth: Int = 3) extends Component {
     val rclkpos     = in Bits(2 bits)
     val rclksel     = in Bits(3 bits)
     val dqs_read    = in Bits(4 bits)
+    val dqs_read_hi = if (hasHiDqsCtrl) (in Bits(4 bits)) else null
     val dq_out      = in Vec(Bits(16 bits), 8)
     val dq_oen      = in Bits(4 bits)
     val dqs_out     = in Bits(8 bits)
@@ -162,7 +164,7 @@ class GowinDdr3Phy(rowWidth: Int = 14, bankWidth: Int = 3) extends Component {
     u_dqs.io.DQSIN   := dqs_pad_in(i)
     val dqsIoRst = if (i == 0) fclkRstArea.rst_dqs0 else fclkRstArea.rst_dqs1
     u_dqs.io.RESET   := dqsIoRst
-    u_dqs.io.HOLD    := io.dqs_hold
+    u_dqs.io.HOLD    := (if (hasHiDqsCtrl && i == 1) io.dqs_hold_hi else io.dqs_hold)
     u_dqs.io.RLOADN  := io.rloadn
     u_dqs.io.WLOADN  := False
     u_dqs.io.RMOVE   := io.rmove
@@ -171,7 +173,7 @@ class GowinDdr3Phy(rowWidth: Int = 14, bankWidth: Int = 3) extends Component {
     u_dqs.io.DLLSTEP := dllstep
     u_dqs.io.WSTEP   := io.wstep
     u_dqs.io.RCLKSEL := io.rclksel
-    u_dqs.io.READ    := io.dqs_read
+    u_dqs.io.READ    := (if (hasHiDqsCtrl && i == 1) io.dqs_read_hi else io.dqs_read)
 
     clk_dqsr(i)    := u_dqs.io.DQSR90
     dqs_waddr(i)   := u_dqs.io.WPOINT

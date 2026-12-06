@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : Ddr3ControllerSim
-// Git hash  : 7e86516cf1f71a538799968d209646b096f7f94b
-// Date      : 06/12/2026, 19:01:54
+// Git hash  : 02e63ef51b0b58a0ca9ff39dae65730d29dab356
+// Date      : 06/12/2026, 19:22:58
 
 `timescale 1ns/1ps
 
@@ -135,7 +135,7 @@ module Ddr3ControllerSim (
   wire                phy_io_pad_DDR3_CKE;
   wire                phy_io_pad_DDR3_nRESET;
   wire                phy_io_pad_DDR3_ODT;
-  wire                _zz_when_Ddr3ControllerCore_l2143;
+  wire                _zz_when_Ddr3ControllerCore_l2167;
 
   Ddr3ControllerCore coreArea_core (
     .io_req_valid                      (io_req_valid                             ), //i
@@ -218,7 +218,7 @@ module Ddr3ControllerSim (
     .io_phy_BA_3                       (coreArea_core_io_phy_BA_3[2:0]           ), //o
     .io_phy_CKE                        (coreArea_core_io_phy_CKE                 ), //o
     .io_phy_resetn_delay               (coreArea_core_io_phy_resetn_delay        ), //o
-    ._zz_when_Ddr3ControllerCore_l2143 (_zz_when_Ddr3ControllerCore_l2143        ), //i
+    ._zz_when_Ddr3ControllerCore_l2167 (_zz_when_Ddr3ControllerCore_l2167        ), //i
     .io_pclk                           (io_pclk                                  )  //i
   );
   GowinDdr3Phy phy (
@@ -307,7 +307,7 @@ module Ddr3ControllerSim (
     .io_pad_DDR3_nRESET (phy_io_pad_DDR3_nRESET             ), //o
     .io_pad_DDR3_ODT    (phy_io_pad_DDR3_ODT                )  //o
   );
-  assign _zz_when_Ddr3ControllerCore_l2143 = (! io_resetn);
+  assign _zz_when_Ddr3ControllerCore_l2167 = (! io_resetn);
   assign io_pad_DDR3_DM = phy_io_pad_DDR3_DM;
   assign io_pad_DDR3_A = phy_io_pad_DDR3_A;
   assign io_pad_DDR3_BA = phy_io_pad_DDR3_BA;
@@ -1091,7 +1091,7 @@ module GowinDdr3Phy (
   wire                raw_rst_n;
   wire                _zz_1;
   reg        [3:0]    pclkRstArea_holdCnt;
-  wire                when_GowinDdr3Phy_l93;
+  wire                when_GowinDdr3Phy_l95;
   reg                 pclkRstArea_rst_pclk_n;
   reg                 pclkRstArea_rst_cmd_p;
   reg                 pclkRstArea_rst_io_p;
@@ -2408,7 +2408,7 @@ module GowinDdr3Phy (
   assign io_dlllock = dll_1_LOCK;
   assign raw_rst_n = (io_resetn && dll_1_LOCK);
   assign _zz_1 = (! raw_rst_n);
-  assign when_GowinDdr3Phy_l93 = (pclkRstArea_holdCnt != 4'b1111);
+  assign when_GowinDdr3Phy_l95 = (pclkRstArea_holdCnt != 4'b1111);
   assign _zz_2 = (! raw_rst_n);
   assign _zz_3 = (! raw_rst_n);
   assign _zz_4 = (! raw_rst_n);
@@ -3129,7 +3129,7 @@ module GowinDdr3Phy (
       pclkRstArea_rst_cmd_p <= 1'b1;
       pclkRstArea_rst_io_p <= 1'b1;
     end else begin
-      if(when_GowinDdr3Phy_l93) begin
+      if(when_GowinDdr3Phy_l95) begin
         pclkRstArea_holdCnt <= (pclkRstArea_holdCnt + 4'b0001);
       end
       pclkRstArea_rst_pclk_n <= (pclkRstArea_holdCnt == 4'b1111);
@@ -3264,7 +3264,7 @@ module Ddr3ControllerCore (
   output wire [2:0]    io_phy_BA_3,
   output wire          io_phy_CKE,
   output wire          io_phy_resetn_delay,
-  input  wire          _zz_when_Ddr3ControllerCore_l2143,
+  input  wire          _zz_when_Ddr3ControllerCore_l2167,
   input  wire          io_pclk
 );
   localparam Ddr3State_RST_WAIT = 4'd0;
@@ -3466,13 +3466,13 @@ module Ddr3ControllerCore (
   wire       [6:0]    _zz_rdCyc;
   wire       [1:0]    _zz_rdCyc_1;
   wire       [0:0]    _zz_rotSplit;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l415;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l415_1;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l415_2;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l419;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l419_1;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l419_2;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l419_3;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l422;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l422_1;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l422_2;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l426;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l426_1;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l426_2;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l426_3;
   wire       [6:0]    _zz_cycle_1;
   wire       [16:0]   _zz_tick_counter;
   wire       [12:0]   _zz_A_0_1;
@@ -3482,9 +3482,9 @@ module Ddr3ControllerCore (
   wire       [13:0]   _zz_A_0_5;
   wire       [0:0]    _zz_A_0_6;
   wire       [12:0]   _zz_A_0_7;
-  wire       [2:0]    _zz__zz_when_Ddr3ControllerCore_l566;
-  wire       [2:0]    _zz__zz_when_Ddr3ControllerCore_l566_1;
-  wire       [0:0]    _zz__zz_when_Ddr3ControllerCore_l566_2;
+  wire       [2:0]    _zz__zz_when_Ddr3ControllerCore_l577;
+  wire       [2:0]    _zz__zz_when_Ddr3ControllerCore_l577_1;
+  wire       [0:0]    _zz__zz_when_Ddr3ControllerCore_l577_2;
   wire       [12:0]   _zz_A_0_8;
   wire       [7:0]    _zz_wstep;
   wire       [7:0]    _zz_wstep_1;
@@ -3505,8 +3505,8 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_A_0_13;
   wire       [2:0]    _zz_rclksel;
   wire       [1:0]    _zz_rclkpos_1;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1137;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1149;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1148;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1160;
   wire       [0:0]    _zz_A_0_14;
   wire       [0:0]    _zz_A_0_15;
   wire       [0:0]    _zz_A_0_16;
@@ -3522,7 +3522,7 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rdRspLeft_2;
   wire       [5:0]    _zz_rdRspLeft_3;
   wire       [0:0]    _zz_rdRspLeft_4;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1599_1;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1610_1;
   wire       [15:0]   _zz_A_2_6;
   wire       [15:0]   _zz_A_2_7;
   wire       [15:0]   _zz_A_2_8;
@@ -3633,7 +3633,7 @@ module Ddr3ControllerCore (
   reg        [1:0]    rclkpos;
   reg        [2:0]    rclksel;
   reg        [1:0]    rburst_seen;
-  reg                 dqs_hold;
+  (* syn_keep = 1 , keep = 1 *) reg                 dqs_hold;
   wire       [127:0]  trainPat;
   wire       [127:0]  poisonPat;
   reg                 training;
@@ -3885,8 +3885,8 @@ module Ddr3ControllerCore (
   reg                 rdir;
   reg        [10:0]   refresh_timer;
   reg                 refresh_due;
-  wire                when_Ddr3ControllerCore_l301;
-  wire                when_Ddr3ControllerCore_l302;
+  wire                when_Ddr3ControllerCore_l306;
+  wire                when_Ddr3ControllerCore_l307;
   reg                 reqReg_write;
   reg        [26:0]   reqReg_addr;
   reg        [127:0]  reqReg_wdata;
@@ -3930,106 +3930,106 @@ module Ddr3ControllerCore (
   reg        [1:0]    dm_out_5;
   reg        [1:0]    dm_out_6;
   reg        [1:0]    dm_out_7;
-  wire                when_Ddr3ControllerCore_l385;
-  wire                when_Ddr3ControllerCore_l386;
+  wire                when_Ddr3ControllerCore_l390;
+  wire                when_Ddr3ControllerCore_l391;
   wire       [6:0]    rdCyc;
   wire       [6:0]    rotSplit;
   reg        [3:0]    dqs_read;
-  wire                when_Ddr3ControllerCore_l415;
-  wire                when_Ddr3ControllerCore_l419;
   wire                when_Ddr3ControllerCore_l422;
+  wire                when_Ddr3ControllerCore_l426;
+  wire                when_Ddr3ControllerCore_l429;
   wire       [13:0]   inRow;
   wire       [2:0]    inBank;
   wire                inSameRow;
   wire                canAcceptWrStream;
   wire                canAcceptRdStream;
   wire                acceptReq;
-  wire                when_Ddr3ControllerCore_l475;
-  wire                when_Ddr3ControllerCore_l490;
+  wire                when_Ddr3ControllerCore_l486;
+  wire                when_Ddr3ControllerCore_l501;
   wire       [15:0]   _zz_A_0;
-  wire                when_Ddr3ControllerCore_l601;
-  wire                _zz_when_Ddr3ControllerCore_l566;
-  wire                when_Ddr3ControllerCore_l562;
-  wire                when_Ddr3ControllerCore_l566;
-  wire                when_Ddr3ControllerCore_l567;
+  wire                when_Ddr3ControllerCore_l612;
+  wire                _zz_when_Ddr3ControllerCore_l577;
   wire                when_Ddr3ControllerCore_l573;
-  wire                when_Ddr3ControllerCore_l589;
+  wire                when_Ddr3ControllerCore_l577;
   wire                when_Ddr3ControllerCore_l578;
-  wire                when_Ddr3ControllerCore_l752;
-  wire                when_Ddr3ControllerCore_l757;
-  wire                when_Ddr3ControllerCore_l777;
-  wire                when_Ddr3ControllerCore_l779;
-  wire                when_Ddr3ControllerCore_l791;
-  wire                when_Ddr3ControllerCore_l815;
-  wire                when_Ddr3ControllerCore_l816;
-  wire                when_Ddr3ControllerCore_l831;
-  wire                when_Ddr3ControllerCore_l856;
-  wire                when_Ddr3ControllerCore_l874;
-  wire                when_Ddr3ControllerCore_l899;
-  wire                when_Ddr3ControllerCore_l904;
-  wire                when_Ddr3ControllerCore_l914;
-  wire                when_Ddr3ControllerCore_l939;
-  wire                when_Ddr3ControllerCore_l975;
-  wire                when_Ddr3ControllerCore_l981;
-  wire                when_Ddr3ControllerCore_l1003;
-  wire                when_Ddr3ControllerCore_l1022;
-  wire                when_Ddr3ControllerCore_l1027;
-  wire                when_Ddr3ControllerCore_l1052;
-  wire                when_Ddr3ControllerCore_l1060;
-  wire                when_Ddr3ControllerCore_l1064;
+  wire                when_Ddr3ControllerCore_l584;
+  wire                when_Ddr3ControllerCore_l600;
+  wire                when_Ddr3ControllerCore_l589;
+  wire                when_Ddr3ControllerCore_l763;
+  wire                when_Ddr3ControllerCore_l768;
+  wire                when_Ddr3ControllerCore_l788;
+  wire                when_Ddr3ControllerCore_l790;
+  wire                when_Ddr3ControllerCore_l802;
+  wire                when_Ddr3ControllerCore_l826;
+  wire                when_Ddr3ControllerCore_l827;
+  wire                when_Ddr3ControllerCore_l842;
+  wire                when_Ddr3ControllerCore_l867;
+  wire                when_Ddr3ControllerCore_l885;
+  wire                when_Ddr3ControllerCore_l910;
+  wire                when_Ddr3ControllerCore_l915;
+  wire                when_Ddr3ControllerCore_l925;
+  wire                when_Ddr3ControllerCore_l950;
+  wire                when_Ddr3ControllerCore_l986;
+  wire                when_Ddr3ControllerCore_l992;
+  wire                when_Ddr3ControllerCore_l1014;
+  wire                when_Ddr3ControllerCore_l1033;
+  wire                when_Ddr3ControllerCore_l1038;
+  wire                when_Ddr3ControllerCore_l1063;
   wire                when_Ddr3ControllerCore_l1071;
-  wire                when_Ddr3ControllerCore_l1079;
-  wire                when_Ddr3ControllerCore_l1081;
-  wire                when_Ddr3ControllerCore_l1087;
-  wire                when_Ddr3ControllerCore_l1095;
+  wire                when_Ddr3ControllerCore_l1075;
+  wire                when_Ddr3ControllerCore_l1082;
+  wire                when_Ddr3ControllerCore_l1090;
+  wire                when_Ddr3ControllerCore_l1092;
+  wire                when_Ddr3ControllerCore_l1098;
+  wire                when_Ddr3ControllerCore_l1106;
   wire       [1:0]    _zz_wrMode;
-  wire                when_Ddr3ControllerCore_l1103;
-  wire                when_Ddr3ControllerCore_l1121;
-  wire                when_Ddr3ControllerCore_l1128;
-  wire                when_Ddr3ControllerCore_l1137;
+  wire                when_Ddr3ControllerCore_l1114;
+  wire                when_Ddr3ControllerCore_l1132;
+  wire                when_Ddr3ControllerCore_l1139;
+  wire                when_Ddr3ControllerCore_l1148;
   wire       [6:0]    _zz_s0Mag;
-  wire                when_Ddr3ControllerCore_l1149;
+  wire                when_Ddr3ControllerCore_l1160;
   wire       [6:0]    _zz_s0Mag_1;
-  wire                when_Ddr3ControllerCore_l1142;
-  wire                when_Ddr3ControllerCore_l1178;
-  wire                when_Ddr3ControllerCore_l1215;
-  wire                when_Ddr3ControllerCore_l1260;
+  wire                when_Ddr3ControllerCore_l1153;
+  wire                when_Ddr3ControllerCore_l1189;
+  wire                when_Ddr3ControllerCore_l1226;
+  wire                when_Ddr3ControllerCore_l1271;
   wire       [13:0]   _zz_openRow;
   wire       [2:0]    _zz_openBank;
   wire                _zz_cycle;
-  wire                when_Ddr3ControllerCore_l1484;
-  wire                when_Ddr3ControllerCore_l1493;
-  wire                when_Ddr3ControllerCore_l1525;
+  wire                when_Ddr3ControllerCore_l1495;
+  wire                when_Ddr3ControllerCore_l1504;
+  wire                when_Ddr3ControllerCore_l1536;
   wire       [13:0]   _zz_openRow_1;
   wire       [2:0]    _zz_openBank_1;
   wire       [2:0]    _zz_BA_2;
   wire       [15:0]   _zz_A_2;
-  wire                when_Ddr3ControllerCore_l1571;
-  wire                when_Ddr3ControllerCore_l1575;
-  wire                when_Ddr3ControllerCore_l1581;
-  wire                when_Ddr3ControllerCore_l1580;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1599;
+  wire                when_Ddr3ControllerCore_l1582;
+  wire                when_Ddr3ControllerCore_l1586;
+  wire                when_Ddr3ControllerCore_l1592;
+  wire                when_Ddr3ControllerCore_l1591;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1610;
   wire                _zz_data_ready;
-  wire                when_Ddr3ControllerCore_l1599;
+  wire                when_Ddr3ControllerCore_l1610;
   wire       [9:0]    _zz_A_2_1;
   wire       [2:0]    _zz_BA_2_1;
-  wire                when_Ddr3ControllerCore_l1614;
-  wire                when_Ddr3ControllerCore_l1620;
-  wire                when_Ddr3ControllerCore_l1655;
-  wire                when_Ddr3ControllerCore_l1741;
-  wire                when_Ddr3ControllerCore_l1773;
-  wire                when_Ddr3ControllerCore_l1791;
-  wire                when_Ddr3ControllerCore_l1803;
+  wire                when_Ddr3ControllerCore_l1625;
+  wire                when_Ddr3ControllerCore_l1631;
+  wire                when_Ddr3ControllerCore_l1666;
+  wire                when_Ddr3ControllerCore_l1752;
+  wire                when_Ddr3ControllerCore_l1784;
+  wire                when_Ddr3ControllerCore_l1802;
   wire                when_Ddr3ControllerCore_l1814;
-  wire                when_Ddr3ControllerCore_l1844;
-  wire                when_Ddr3ControllerCore_l1880;
-  wire                when_Ddr3ControllerCore_l1883;
-  wire                when_Ddr3ControllerCore_l1893;
-  wire                when_Ddr3ControllerCore_l1914;
-  wire                when_Ddr3ControllerCore_l1924;
-  wire                when_Ddr3ControllerCore_l1952;
-  wire                when_Ddr3ControllerCore_l1956;
-  wire                when_Ddr3ControllerCore_l1965;
+  wire                when_Ddr3ControllerCore_l1825;
+  wire                when_Ddr3ControllerCore_l1855;
+  wire                when_Ddr3ControllerCore_l1891;
+  wire                when_Ddr3ControllerCore_l1894;
+  wire                when_Ddr3ControllerCore_l1904;
+  wire                when_Ddr3ControllerCore_l1925;
+  wire                when_Ddr3ControllerCore_l1935;
+  wire                when_Ddr3ControllerCore_l1963;
+  wire                when_Ddr3ControllerCore_l1967;
+  wire                when_Ddr3ControllerCore_l1976;
   reg        [15:0]   dqPrevVec_0;
   reg        [15:0]   dqPrevVec_1;
   reg        [15:0]   dqPrevVec_2;
@@ -4055,7 +4055,7 @@ module Ddr3ControllerCore (
   wire       [2:0]    _zz_rdataVec_5;
   wire       [2:0]    _zz_rdataVec_6;
   wire       [2:0]    _zz_rdataVec_7;
-  wire                when_Ddr3ControllerCore_l2143;
+  wire                when_Ddr3ControllerCore_l2167;
   `ifndef SYNTHESIS
   reg [111:0] state_string;
   `endif
@@ -4248,13 +4248,13 @@ module Ddr3ControllerCore (
   assign _zz_rdCyc_1 = rclkpos;
   assign _zz_rdCyc = {5'd0, _zz_rdCyc_1};
   assign _zz_rotSplit = (bestRot != 3'b000);
-  assign _zz_when_Ddr3ControllerCore_l415 = (rdCyc + 7'h01);
-  assign _zz_when_Ddr3ControllerCore_l415_1 = (rdCyc + 7'h02);
-  assign _zz_when_Ddr3ControllerCore_l415_2 = (rdCyc + 7'h03);
-  assign _zz_when_Ddr3ControllerCore_l419 = (_zz_when_Ddr3ControllerCore_l419_1 + _zz_when_Ddr3ControllerCore_l419_3);
-  assign _zz_when_Ddr3ControllerCore_l419_1 = (_zz_when_Ddr3ControllerCore_l419_2 + rotSplit);
-  assign _zz_when_Ddr3ControllerCore_l419_2 = (rdCyc + 7'h03);
-  assign _zz_when_Ddr3ControllerCore_l419_3 = {1'd0, rdExtraCnt};
+  assign _zz_when_Ddr3ControllerCore_l422 = (rdCyc + 7'h01);
+  assign _zz_when_Ddr3ControllerCore_l422_1 = (rdCyc + 7'h02);
+  assign _zz_when_Ddr3ControllerCore_l422_2 = (rdCyc + 7'h03);
+  assign _zz_when_Ddr3ControllerCore_l426 = (_zz_when_Ddr3ControllerCore_l426_1 + _zz_when_Ddr3ControllerCore_l426_3);
+  assign _zz_when_Ddr3ControllerCore_l426_1 = (_zz_when_Ddr3ControllerCore_l426_2 + rotSplit);
+  assign _zz_when_Ddr3ControllerCore_l426_2 = (rdCyc + 7'h03);
+  assign _zz_when_Ddr3ControllerCore_l426_3 = {1'd0, rdExtraCnt};
   assign _zz_cycle_1 = (cycle + 7'h01);
   assign _zz_tick_counter = (tick_counter - 17'h00001);
   assign _zz_A_0_1 = MR2[12 : 0];
@@ -4264,9 +4264,9 @@ module Ddr3ControllerCore (
   assign _zz_A_0_6 = 1'b1;
   assign _zz_A_0_5 = {13'd0, _zz_A_0_6};
   assign _zz_A_0_7 = _zz_A_0[12 : 0];
-  assign _zz__zz_when_Ddr3ControllerCore_l566 = (wlVoteCnt + _zz__zz_when_Ddr3ControllerCore_l566_1);
-  assign _zz__zz_when_Ddr3ControllerCore_l566_2 = when_Ddr3ControllerCore_l601;
-  assign _zz__zz_when_Ddr3ControllerCore_l566_1 = {2'd0, _zz__zz_when_Ddr3ControllerCore_l566_2};
+  assign _zz__zz_when_Ddr3ControllerCore_l577 = (wlVoteCnt + _zz__zz_when_Ddr3ControllerCore_l577_1);
+  assign _zz__zz_when_Ddr3ControllerCore_l577_2 = when_Ddr3ControllerCore_l612;
+  assign _zz__zz_when_Ddr3ControllerCore_l577_1 = {2'd0, _zz__zz_when_Ddr3ControllerCore_l577_2};
   assign _zz_A_0_8 = MR1[12 : 0];
   assign _zz_wstep = (wstep + 8'h01);
   assign _zz_wstep_2 = ($signed(_zz_wstep_3) + $signed(9'h0));
@@ -4286,8 +4286,8 @@ module Ddr3ControllerCore (
   assign _zz_A_0_13 = 1'b0;
   assign _zz_rclksel = (rclksel + 3'b001);
   assign _zz_rclkpos_1 = (rclkpos + 2'b01);
-  assign _zz_when_Ddr3ControllerCore_l1137 = (scMag + 7'h02);
-  assign _zz_when_Ddr3ControllerCore_l1149 = (scMag + 7'h02);
+  assign _zz_when_Ddr3ControllerCore_l1148 = (scMag + 7'h02);
+  assign _zz_when_Ddr3ControllerCore_l1160 = (scMag + 7'h02);
   assign _zz_A_0_14 = 1'b0;
   assign _zz_A_0_15 = 1'b0;
   assign _zz_A_0_16 = 1'b0;
@@ -4299,11 +4299,11 @@ module Ddr3ControllerCore (
   assign _zz__zz_A_2_1 = {reqReg_addr[6 : 0],3'b000};
   assign _zz__zz_A_2 = {6'd0, _zz__zz_A_2_1};
   assign _zz_rdRspLeft = (rdRspLeft + _zz_rdRspLeft_1);
-  assign _zz_rdRspLeft_2 = when_Ddr3ControllerCore_l1581;
+  assign _zz_rdRspLeft_2 = when_Ddr3ControllerCore_l1592;
   assign _zz_rdRspLeft_1 = {5'd0, _zz_rdRspLeft_2};
   assign _zz_rdRspLeft_4 = _zz_data_ready;
   assign _zz_rdRspLeft_3 = {5'd0, _zz_rdRspLeft_4};
-  assign _zz_when_Ddr3ControllerCore_l1599_1 = (_zz_when_Ddr3ControllerCore_l1599 + 7'h02);
+  assign _zz_when_Ddr3ControllerCore_l1610_1 = (_zz_when_Ddr3ControllerCore_l1610 + 7'h02);
   assign _zz_A_2_6 = (_zz_A_2_7 | 16'h1400);
   assign _zz_A_2_7 = {6'd0, _zz_A_2_1};
   assign _zz_A_2_8 = (_zz_A_2_9 | 16'h1000);
@@ -4876,15 +4876,15 @@ module Ddr3ControllerCore (
   assign winEndRaw = (sweepMag0 + sweepMagN);
   assign winEnd = (((sweepMagN == 7'h0) || (7'h40 < winEndRaw)) ? 7'h40 : winEndRaw[6 : 0]);
   assign winDoneNow = (((sweepMagN != 7'h0) && (! s2Side)) && (s2Mag == winEnd));
-  assign when_Ddr3ControllerCore_l301 = ((((state == Ddr3State_IDLE) || (state == Ddr3State_READ)) || (state == Ddr3State_WRITE)) || (state == Ddr3State_PRECHARGE));
-  assign when_Ddr3ControllerCore_l302 = (refresh_timer == 11'h0c8);
-  assign when_Ddr3ControllerCore_l385 = io_phy_rburst[0];
-  assign when_Ddr3ControllerCore_l386 = io_phy_rburst[1];
+  assign when_Ddr3ControllerCore_l306 = ((((state == Ddr3State_IDLE) || (state == Ddr3State_READ)) || (state == Ddr3State_WRITE)) || (state == Ddr3State_PRECHARGE));
+  assign when_Ddr3ControllerCore_l307 = (refresh_timer == 11'h0c8);
+  assign when_Ddr3ControllerCore_l390 = io_phy_rburst[0];
+  assign when_Ddr3ControllerCore_l391 = io_phy_rburst[1];
   assign rdCyc = (_zz_rdCyc + 7'h01);
   assign rotSplit = {6'd0, _zz_rotSplit};
-  assign when_Ddr3ControllerCore_l415 = ((state == Ddr3State_READ_CALIB) && ((((cycle == rdCyc) || (cycle == _zz_when_Ddr3ControllerCore_l415)) || (cycle == _zz_when_Ddr3ControllerCore_l415_1)) || (cycle == _zz_when_Ddr3ControllerCore_l415_2)));
-  assign when_Ddr3ControllerCore_l419 = ((state == Ddr3State_READ) && ((rdCyc <= cycle) && (cycle <= _zz_when_Ddr3ControllerCore_l419)));
-  assign when_Ddr3ControllerCore_l422 = (state == Ddr3State_WRITE);
+  assign when_Ddr3ControllerCore_l422 = ((state == Ddr3State_READ_CALIB) && ((((cycle == rdCyc) || (cycle == _zz_when_Ddr3ControllerCore_l422)) || (cycle == _zz_when_Ddr3ControllerCore_l422_1)) || (cycle == _zz_when_Ddr3ControllerCore_l422_2)));
+  assign when_Ddr3ControllerCore_l426 = ((state == Ddr3State_READ) && ((rdCyc <= cycle) && (cycle <= _zz_when_Ddr3ControllerCore_l426)));
+  assign when_Ddr3ControllerCore_l429 = (state == Ddr3State_WRITE);
   assign inRow = io_req_payload_addr[20 : 7];
   assign inBank = io_req_payload_addr[23 : 21];
   assign inSameRow = ((inBank == openBank) && (inRow == openRow));
@@ -4892,92 +4892,92 @@ module Ddr3ControllerCore (
   assign canAcceptRdStream = (((((((state == Ddr3State_READ) && rdStreamOpen) && (! refresh_due)) && (rdExtraCnt < 6'h1f)) && (7'h02 <= cycle)) && (! io_req_payload_write)) && inSameRow);
   assign acceptReq = (((((state == Ddr3State_IDLE) && (! busy)) && (! refresh_due)) || canAcceptWrStream) || canAcceptRdStream);
   assign io_req_ready = acceptReq;
-  assign when_Ddr3ControllerCore_l475 = (! 1'b0);
-  assign when_Ddr3ControllerCore_l490 = (tick_counter == 17'h0000f);
+  assign when_Ddr3ControllerCore_l486 = (! 1'b0);
+  assign when_Ddr3ControllerCore_l501 = (tick_counter == 17'h0000f);
   assign _zz_A_0 = (MR1 | 16'h0084);
-  assign when_Ddr3ControllerCore_l601 = (io_phy_dq_raw[0] && io_phy_dq_raw[8]);
-  assign _zz_when_Ddr3ControllerCore_l566 = (3'b010 <= _zz__zz_when_Ddr3ControllerCore_l566);
-  assign when_Ddr3ControllerCore_l562 = (wlVoteN == 3'b011);
-  assign when_Ddr3ControllerCore_l566 = ((wlevel_tries == 9'h0) && _zz_when_Ddr3ControllerCore_l566);
-  assign when_Ddr3ControllerCore_l567 = ((wstep == 8'h07) && _zz_when_Ddr3ControllerCore_l566);
-  assign when_Ddr3ControllerCore_l573 = (wlevel_tries == 9'h1ff);
-  assign when_Ddr3ControllerCore_l589 = (wlevel_cnt == 4'b0001);
-  assign when_Ddr3ControllerCore_l578 = ((! _zz_when_Ddr3ControllerCore_l566) || (wstep < 8'h08));
-  assign when_Ddr3ControllerCore_l752 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
-  assign when_Ddr3ControllerCore_l757 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
-  assign when_Ddr3ControllerCore_l777 = (scanOn && ((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)));
-  assign when_Ddr3ControllerCore_l779 = (anchorLeft != 2'b00);
-  assign when_Ddr3ControllerCore_l791 = (navigateLeft != 8'h0);
-  assign when_Ddr3ControllerCore_l815 = (((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)) || (pinLeft != 2'b00));
-  assign when_Ddr3ControllerCore_l816 = (anchorLeft != 2'b00);
-  assign when_Ddr3ControllerCore_l831 = (navigateLeft != 8'h0);
-  assign when_Ddr3ControllerCore_l856 = (pinLeft != 2'b00);
-  assign when_Ddr3ControllerCore_l874 = ((settleLeft == 2'b01) && applyArmed);
-  assign when_Ddr3ControllerCore_l899 = (settleLeft == 2'b00);
-  assign when_Ddr3ControllerCore_l904 = (bestCntDll < rotScorer_sweepScore);
-  assign when_Ddr3ControllerCore_l914 = (bestCntDll == 4'b1000);
-  assign when_Ddr3ControllerCore_l939 = ((s2Side && (s2Mag == 7'h40)) && (rclkpos == 2'b11));
-  assign when_Ddr3ControllerCore_l975 = (rclkpos == 2'b11);
-  assign when_Ddr3ControllerCore_l981 = (((! s2Side) && (s2Mag == 7'h40)) && (! winDoneNow));
-  assign when_Ddr3ControllerCore_l1003 = ((s0Mag != 7'h40) && (! winDoneNow));
-  assign when_Ddr3ControllerCore_l1022 = (! training);
-  assign when_Ddr3ControllerCore_l1027 = (! winDoneNow);
-  assign when_Ddr3ControllerCore_l1052 = (bestCnt < rotScorer_sweepScore);
-  assign when_Ddr3ControllerCore_l1060 = (rclksel == 3'b111);
-  assign when_Ddr3ControllerCore_l1064 = (rcalib_tries == 10'h028);
-  assign when_Ddr3ControllerCore_l1071 = ((! training) && (! dllSweepDone));
-  assign when_Ddr3ControllerCore_l1079 = ((! scanOn) && (! shiftCalDone));
-  assign when_Ddr3ControllerCore_l1081 = ((bestCnt == 4'b1000) && ((tryMode == 2'b00) || (! 1'b1)));
-  assign when_Ddr3ControllerCore_l1087 = ((tryMode == 2'b00) || (best0 < bestCnt));
-  assign when_Ddr3ControllerCore_l1095 = (tryMode < 2'b01);
+  assign when_Ddr3ControllerCore_l612 = (io_phy_dq_raw[0] && io_phy_dq_raw[8]);
+  assign _zz_when_Ddr3ControllerCore_l577 = (3'b010 <= _zz__zz_when_Ddr3ControllerCore_l577);
+  assign when_Ddr3ControllerCore_l573 = (wlVoteN == 3'b011);
+  assign when_Ddr3ControllerCore_l577 = ((wlevel_tries == 9'h0) && _zz_when_Ddr3ControllerCore_l577);
+  assign when_Ddr3ControllerCore_l578 = ((wstep == 8'h07) && _zz_when_Ddr3ControllerCore_l577);
+  assign when_Ddr3ControllerCore_l584 = (wlevel_tries == 9'h1ff);
+  assign when_Ddr3ControllerCore_l600 = (wlevel_cnt == 4'b0001);
+  assign when_Ddr3ControllerCore_l589 = ((! _zz_when_Ddr3ControllerCore_l577) || (wstep < 8'h08));
+  assign when_Ddr3ControllerCore_l763 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
+  assign when_Ddr3ControllerCore_l768 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
+  assign when_Ddr3ControllerCore_l788 = (scanOn && ((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)));
+  assign when_Ddr3ControllerCore_l790 = (anchorLeft != 2'b00);
+  assign when_Ddr3ControllerCore_l802 = (navigateLeft != 8'h0);
+  assign when_Ddr3ControllerCore_l826 = (((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)) || (pinLeft != 2'b00));
+  assign when_Ddr3ControllerCore_l827 = (anchorLeft != 2'b00);
+  assign when_Ddr3ControllerCore_l842 = (navigateLeft != 8'h0);
+  assign when_Ddr3ControllerCore_l867 = (pinLeft != 2'b00);
+  assign when_Ddr3ControllerCore_l885 = ((settleLeft == 2'b01) && applyArmed);
+  assign when_Ddr3ControllerCore_l910 = (settleLeft == 2'b00);
+  assign when_Ddr3ControllerCore_l915 = (bestCntDll < rotScorer_sweepScore);
+  assign when_Ddr3ControllerCore_l925 = (bestCntDll == 4'b1000);
+  assign when_Ddr3ControllerCore_l950 = ((s2Side && (s2Mag == 7'h40)) && (rclkpos == 2'b11));
+  assign when_Ddr3ControllerCore_l986 = (rclkpos == 2'b11);
+  assign when_Ddr3ControllerCore_l992 = (((! s2Side) && (s2Mag == 7'h40)) && (! winDoneNow));
+  assign when_Ddr3ControllerCore_l1014 = ((s0Mag != 7'h40) && (! winDoneNow));
+  assign when_Ddr3ControllerCore_l1033 = (! training);
+  assign when_Ddr3ControllerCore_l1038 = (! winDoneNow);
+  assign when_Ddr3ControllerCore_l1063 = (bestCnt < rotScorer_sweepScore);
+  assign when_Ddr3ControllerCore_l1071 = (rclksel == 3'b111);
+  assign when_Ddr3ControllerCore_l1075 = (rcalib_tries == 10'h028);
+  assign when_Ddr3ControllerCore_l1082 = ((! training) && (! dllSweepDone));
+  assign when_Ddr3ControllerCore_l1090 = ((! scanOn) && (! shiftCalDone));
+  assign when_Ddr3ControllerCore_l1092 = ((bestCnt == 4'b1000) && ((tryMode == 2'b00) || (! 1'b1)));
+  assign when_Ddr3ControllerCore_l1098 = ((tryMode == 2'b00) || (best0 < bestCnt));
+  assign when_Ddr3ControllerCore_l1106 = (tryMode < 2'b01);
   assign _zz_wrMode = (tryMode + 2'b01);
-  assign when_Ddr3ControllerCore_l1103 = (bestCnt <= best0);
-  assign when_Ddr3ControllerCore_l1121 = (bestSurveyCnt < bestCnt);
-  assign when_Ddr3ControllerCore_l1128 = (bestCnt == 4'b1000);
-  assign when_Ddr3ControllerCore_l1137 = ((! scSide) && (_zz_when_Ddr3ControllerCore_l1137 <= 7'h08));
+  assign when_Ddr3ControllerCore_l1114 = (bestCnt <= best0);
+  assign when_Ddr3ControllerCore_l1132 = (bestSurveyCnt < bestCnt);
+  assign when_Ddr3ControllerCore_l1139 = (bestCnt == 4'b1000);
+  assign when_Ddr3ControllerCore_l1148 = ((! scSide) && (_zz_when_Ddr3ControllerCore_l1148 <= 7'h08));
   assign _zz_s0Mag = (scMag + 7'h02);
-  assign when_Ddr3ControllerCore_l1149 = (_zz_when_Ddr3ControllerCore_l1149 <= 7'h08);
+  assign when_Ddr3ControllerCore_l1160 = (_zz_when_Ddr3ControllerCore_l1160 <= 7'h08);
   assign _zz_s0Mag_1 = (scMag + 7'h02);
-  assign when_Ddr3ControllerCore_l1142 = (! scSide);
-  assign when_Ddr3ControllerCore_l1178 = (sweepMagN != 7'h0);
-  assign when_Ddr3ControllerCore_l1215 = (bestCnt == 4'b1000);
-  assign when_Ddr3ControllerCore_l1260 = (! training);
+  assign when_Ddr3ControllerCore_l1153 = (! scSide);
+  assign when_Ddr3ControllerCore_l1189 = (sweepMagN != 7'h0);
+  assign when_Ddr3ControllerCore_l1226 = (bestCnt == 4'b1000);
+  assign when_Ddr3ControllerCore_l1271 = (! training);
   assign _zz_openRow = io_req_payload_addr[20 : 7];
   assign _zz_openBank = io_req_payload_addr[23 : 21];
   assign _zz_cycle = ((rowOpen && (_zz_openBank == openBank)) && (_zz_openRow == openRow));
-  assign when_Ddr3ControllerCore_l1484 = (rowOpen && (! _zz_cycle));
-  assign when_Ddr3ControllerCore_l1493 = (! rowOpen);
-  assign when_Ddr3ControllerCore_l1525 = (cycle == 7'h02);
+  assign when_Ddr3ControllerCore_l1495 = (rowOpen && (! _zz_cycle));
+  assign when_Ddr3ControllerCore_l1504 = (! rowOpen);
+  assign when_Ddr3ControllerCore_l1536 = (cycle == 7'h02);
   assign _zz_openRow_1 = reqReg_addr[20 : 7];
   assign _zz_openBank_1 = reqReg_addr[23 : 21];
   assign _zz_BA_2 = reqReg_addr[23 : 21];
   assign _zz_A_2 = (_zz__zz_A_2 | 16'h1000);
-  assign when_Ddr3ControllerCore_l1571 = (cycle == 7'h01);
-  assign when_Ddr3ControllerCore_l1575 = ((cycle == 7'h02) || rdHavePending);
-  assign when_Ddr3ControllerCore_l1581 = (canAcceptRdStream && io_req_valid);
-  assign when_Ddr3ControllerCore_l1580 = (7'h02 <= cycle);
-  assign _zz_when_Ddr3ControllerCore_l1599 = (7'h0a + rotSplit);
-  assign _zz_data_ready = ((_zz_when_Ddr3ControllerCore_l1599 <= cycle) && (rdRspLeft != 6'h0));
-  assign when_Ddr3ControllerCore_l1599 = (((((! rdStreamOpen) && (! rdHavePending)) && (rdRspLeft == 6'h0)) && (! data_ready)) && (_zz_when_Ddr3ControllerCore_l1599_1 <= cycle));
+  assign when_Ddr3ControllerCore_l1582 = (cycle == 7'h01);
+  assign when_Ddr3ControllerCore_l1586 = ((cycle == 7'h02) || rdHavePending);
+  assign when_Ddr3ControllerCore_l1592 = (canAcceptRdStream && io_req_valid);
+  assign when_Ddr3ControllerCore_l1591 = (7'h02 <= cycle);
+  assign _zz_when_Ddr3ControllerCore_l1610 = (7'h0a + rotSplit);
+  assign _zz_data_ready = ((_zz_when_Ddr3ControllerCore_l1610 <= cycle) && (rdRspLeft != 6'h0));
+  assign when_Ddr3ControllerCore_l1610 = (((((! rdStreamOpen) && (! rdHavePending)) && (rdRspLeft == 6'h0)) && (! data_ready)) && (_zz_when_Ddr3ControllerCore_l1610_1 <= cycle));
   assign _zz_A_2_1 = {reqReg_addr[6 : 0],3'b000};
   assign _zz_BA_2_1 = reqReg_addr[23 : 21];
-  assign when_Ddr3ControllerCore_l1614 = (cycle == 7'h01);
-  assign when_Ddr3ControllerCore_l1620 = (cycle == 7'h02);
-  assign when_Ddr3ControllerCore_l1655 = (cycle == 7'h03);
-  assign when_Ddr3ControllerCore_l1741 = (cycle == 7'h04);
-  assign when_Ddr3ControllerCore_l1773 = (cycle == ((2'b10 <= wrMode) ? 7'h08 : 7'h07));
-  assign when_Ddr3ControllerCore_l1791 = ((cycle == 7'h01) || wrHavePending);
-  assign when_Ddr3ControllerCore_l1803 = (canAcceptWrStream && io_req_valid);
-  assign when_Ddr3ControllerCore_l1814 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1844 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1880 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1883 = (st2Valid && (! st3Valid));
-  assign when_Ddr3ControllerCore_l1893 = (st3Valid && st2Valid);
-  assign when_Ddr3ControllerCore_l1914 = (st2Valid && (! st3Valid));
-  assign when_Ddr3ControllerCore_l1924 = (st3Valid && st2Valid);
-  assign when_Ddr3ControllerCore_l1952 = (wrCooldown != 4'b0000);
-  assign when_Ddr3ControllerCore_l1956 = (((((! when_Ddr3ControllerCore_l1791) && (! st1Valid)) && (! st2Valid)) && (! st3Valid)) && (wrCooldown == 4'b0000));
-  assign when_Ddr3ControllerCore_l1965 = (cycle == 7'h10);
+  assign when_Ddr3ControllerCore_l1625 = (cycle == 7'h01);
+  assign when_Ddr3ControllerCore_l1631 = (cycle == 7'h02);
+  assign when_Ddr3ControllerCore_l1666 = (cycle == 7'h03);
+  assign when_Ddr3ControllerCore_l1752 = (cycle == 7'h04);
+  assign when_Ddr3ControllerCore_l1784 = (cycle == ((2'b10 <= wrMode) ? 7'h08 : 7'h07));
+  assign when_Ddr3ControllerCore_l1802 = ((cycle == 7'h01) || wrHavePending);
+  assign when_Ddr3ControllerCore_l1814 = (canAcceptWrStream && io_req_valid);
+  assign when_Ddr3ControllerCore_l1825 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1855 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1891 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1894 = (st2Valid && (! st3Valid));
+  assign when_Ddr3ControllerCore_l1904 = (st3Valid && st2Valid);
+  assign when_Ddr3ControllerCore_l1925 = (st2Valid && (! st3Valid));
+  assign when_Ddr3ControllerCore_l1935 = (st3Valid && st2Valid);
+  assign when_Ddr3ControllerCore_l1963 = (wrCooldown != 4'b0000);
+  assign when_Ddr3ControllerCore_l1967 = (((((! when_Ddr3ControllerCore_l1802) && (! st1Valid)) && (! st2Valid)) && (! st3Valid)) && (wrCooldown == 4'b0000));
+  assign when_Ddr3ControllerCore_l1976 = (cycle == 7'h10);
   assign needRotSplit = (bestRot != 3'b000);
   assign _zz_rdataVec_0 = _zz__zz_rdataVec_0[2 : 0];
   assign rdataVec_0 = ((needRotSplit && (3'b000 < bestRot)) ? _zz_rdataVec_0_1 : _zz_rdataVec_0_2);
@@ -5046,7 +5046,7 @@ module Ddr3ControllerCore (
   assign io_phy_BA_3 = BA_3;
   assign io_phy_CKE = CKE;
   assign io_phy_resetn_delay = resetn_delay;
-  assign when_Ddr3ControllerCore_l2143 = (((((io_phy_rst_lock_n && (! _zz_when_Ddr3ControllerCore_l2143)) && (! busy)) && (state == Ddr3State_IDLE)) && wlevel_done) && rcalib_done);
+  assign when_Ddr3ControllerCore_l2167 = (((((io_phy_rst_lock_n && (! _zz_when_Ddr3ControllerCore_l2167)) && (! busy)) && (state == Ddr3State_IDLE)) && wlevel_done) && rcalib_done);
   assign io_init_done = init_done_latched;
   assign io_write_level_done = wlevel_done;
   assign io_read_calib_done = rcalib_done;
@@ -5100,8 +5100,8 @@ module Ddr3ControllerCore (
     io_dbg_wsweep[159 : 156] = diagScores_39;
   end
 
-  always @(posedge io_pclk or posedge _zz_when_Ddr3ControllerCore_l2143) begin
-    if(_zz_when_Ddr3ControllerCore_l2143) begin
+  always @(posedge io_pclk or posedge _zz_when_Ddr3ControllerCore_l2167) begin
+    if(_zz_when_Ddr3ControllerCore_l2167) begin
       state <= Ddr3State_RST_WAIT;
       cycle <= 7'h0;
       tick_counter <= 17'h00001;
@@ -5323,28 +5323,28 @@ module Ddr3ControllerCore (
     end else begin
       sweepMag0 <= 7'h0;
       sweepMagN <= 7'h0;
-      if(when_Ddr3ControllerCore_l301) begin
-        if(when_Ddr3ControllerCore_l302) begin
+      if(when_Ddr3ControllerCore_l306) begin
+        if(when_Ddr3ControllerCore_l307) begin
           refresh_due <= 1'b1;
           refresh_timer <= 11'h0;
         end else begin
           refresh_timer <= (refresh_timer + 11'h001);
         end
       end
-      if(when_Ddr3ControllerCore_l385) begin
+      if(when_Ddr3ControllerCore_l390) begin
         rburst_seen[0] <= 1'b1;
       end
-      if(when_Ddr3ControllerCore_l386) begin
+      if(when_Ddr3ControllerCore_l391) begin
         rburst_seen[1] <= 1'b1;
       end
       dqs_read <= 4'b0000;
-      if(when_Ddr3ControllerCore_l415) begin
-        dqs_read <= 4'b1111;
-      end
-      if(when_Ddr3ControllerCore_l419) begin
-        dqs_read <= 4'b1111;
-      end
       if(when_Ddr3ControllerCore_l422) begin
+        dqs_read <= 4'b1111;
+      end
+      if(when_Ddr3ControllerCore_l426) begin
+        dqs_read <= 4'b1111;
+      end
+      if(when_Ddr3ControllerCore_l429) begin
         dqs_read <= 4'b1111;
       end
       if(io_phy_rst_lock_n) begin
@@ -5380,7 +5380,7 @@ module Ddr3ControllerCore (
         dq_oen <= 4'b1111;
         dqs_out <= 8'h0;
         dqs_hold <= 1'b0;
-        if(when_Ddr3ControllerCore_l475) begin
+        if(when_Ddr3ControllerCore_l486) begin
           cycle <= ((cycle == 7'h7f) ? 7'h7f : _zz_cycle_1);
           tick <= (tick_counter == 17'h00001);
           tick_counter <= ((tick_counter == 17'h0) ? 17'h0 : _zz_tick_counter);
@@ -5393,7 +5393,7 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_CKE_WAIT : begin
-              if(when_Ddr3ControllerCore_l490) begin
+              if(when_Ddr3ControllerCore_l501) begin
                 CKE <= 1'b1;
               end
               if(tick) begin
@@ -5473,17 +5473,17 @@ module Ddr3ControllerCore (
                 7'h11 : begin
                   dqs_out <= 8'h0;
                   dqs_oen <= 4'b0000;
-                  if(when_Ddr3ControllerCore_l562) begin
+                  if(when_Ddr3ControllerCore_l573) begin
                     wlVoteN <= 3'b000;
                     wlVoteCnt <= 3'b000;
                     wlevel_tries <= (wlevel_tries + 9'h001);
-                    if(when_Ddr3ControllerCore_l566) begin
+                    if(when_Ddr3ControllerCore_l577) begin
                       dbg_wlFlags[0] <= 1'b1;
                     end
-                    if(when_Ddr3ControllerCore_l567) begin
+                    if(when_Ddr3ControllerCore_l578) begin
                       dbg_wlFlags[1] <= 1'b1;
                     end
-                    if(when_Ddr3ControllerCore_l573) begin
+                    if(when_Ddr3ControllerCore_l584) begin
                       wlevel_done <= 1'b1;
                       wstep <= 8'hff;
                       dbg_wlWstep <= 8'hff;
@@ -5493,13 +5493,13 @@ module Ddr3ControllerCore (
                       BA_0 <= MR1[15 : 13];
                       A_0 <= {1'd0, _zz_A_0_8};
                     end else begin
-                      if(when_Ddr3ControllerCore_l578) begin
+                      if(when_Ddr3ControllerCore_l589) begin
                         wstep <= _zz_wstep;
                         wlevel_cnt <= 4'b0000;
                         cycle <= 7'h0a;
                       end else begin
                         wlevel_cnt <= (wlevel_cnt + 4'b0001);
-                        if(when_Ddr3ControllerCore_l589) begin
+                        if(when_Ddr3ControllerCore_l600) begin
                           wlevel_done <= 1'b1;
                           dbg_wlWstep <= wstep;
                           wstep <= _zz_wstep_1;
@@ -5514,7 +5514,7 @@ module Ddr3ControllerCore (
                       end
                     end
                   end else begin
-                    if(when_Ddr3ControllerCore_l601) begin
+                    if(when_Ddr3ControllerCore_l612) begin
                       wlVoteCnt <= (wlVoteCnt + 3'b001);
                     end
                     wlVoteN <= (wlVoteN + 3'b001);
@@ -5686,29 +5686,29 @@ module Ddr3ControllerCore (
                   rotScorer_sweepMiss <= _zz_rotScorer_sweepMiss;
                 end
                 7'h0e : begin
-                  if(when_Ddr3ControllerCore_l752) begin
+                  if(when_Ddr3ControllerCore_l763) begin
                     `ifndef SYNTHESIS
                       `ifdef FORMAL
-                        assert(1'b0); // Ddr3ControllerCore.scala:L753
+                        assert(1'b0); // Ddr3ControllerCore.scala:L764
                       `else
                         if(!1'b0) begin
-                          $display("NOTE RCALIB chk pos=%x sel=%x seen=%x score=%x rot=%x latch=%x best=%x tries=%x", rclkpos, rclksel, rburst_seen, rotScorer_sweepScore, rotScorer_sweepRot, rotScorer_trainLatch, bestCnt, rcalib_tries); // Ddr3ControllerCore.scala:L753
+                          $display("NOTE RCALIB chk pos=%x sel=%x seen=%x score=%x rot=%x latch=%x best=%x tries=%x", rclkpos, rclksel, rburst_seen, rotScorer_sweepScore, rotScorer_sweepRot, rotScorer_trainLatch, bestCnt, rcalib_tries); // Ddr3ControllerCore.scala:L764
                         end
                       `endif
                     `endif
                   end
                   rcalib_cnt <= 4'b0000;
-                  if(when_Ddr3ControllerCore_l757) begin
+                  if(when_Ddr3ControllerCore_l768) begin
                     rcalib_tries <= (rcalib_tries + 10'h001);
                   end
-                  if(when_Ddr3ControllerCore_l777) begin
+                  if(when_Ddr3ControllerCore_l788) begin
                     rmove <= 1'b0;
-                    if(when_Ddr3ControllerCore_l779) begin
+                    if(when_Ddr3ControllerCore_l790) begin
                       anchorLeft <= (anchorLeft - 2'b01);
                       cycle <= 7'h01;
                     end else begin
                       if(aligning) begin
-                        if(when_Ddr3ControllerCore_l791) begin
+                        if(when_Ddr3ControllerCore_l802) begin
                           rdir <= s0Side;
                           rmove <= navigateLeft[0];
                           navigateLeft <= (navigateLeft - 8'h01);
@@ -5726,13 +5726,13 @@ module Ddr3ControllerCore (
                   end else begin
                     if(dllSweepOn) begin
                       rmove <= 1'b0;
-                      if(when_Ddr3ControllerCore_l815) begin
-                        if(when_Ddr3ControllerCore_l816) begin
+                      if(when_Ddr3ControllerCore_l826) begin
+                        if(when_Ddr3ControllerCore_l827) begin
                           anchorLeft <= (anchorLeft - 2'b01);
                           cycle <= 7'h01;
                         end else begin
                           if(aligning) begin
-                            if(when_Ddr3ControllerCore_l831) begin
+                            if(when_Ddr3ControllerCore_l842) begin
                               rdir <= (applyArmed ? bestSide : s0Side);
                               rmove <= navigateLeft[0];
                               navigateLeft <= (navigateLeft - 8'h01);
@@ -5743,7 +5743,7 @@ module Ddr3ControllerCore (
                               cycle <= 7'h01;
                             end
                           end else begin
-                            if(when_Ddr3ControllerCore_l856) begin
+                            if(when_Ddr3ControllerCore_l867) begin
                               dqs_hold <= 1'b1;
                               s1Side <= s0Side;
                               s1Mag <= s0Mag;
@@ -5757,7 +5757,7 @@ module Ddr3ControllerCore (
                               s1Mag <= s0Mag;
                               s2Side <= s1Side;
                               s2Mag <= s1Mag;
-                              if(when_Ddr3ControllerCore_l874) begin
+                              if(when_Ddr3ControllerCore_l885) begin
                                 rclkpos <= bestPos;
                                 needFinalSurvey <= 1'b1;
                                 dllSweepDone <= 1'b1;
@@ -5765,10 +5765,10 @@ module Ddr3ControllerCore (
                                 applyArmed <= 1'b0;
                                 `ifndef SYNTHESIS
                                   `ifdef FORMAL
-                                    assert(1'b0); // Ddr3ControllerCore.scala:L884
+                                    assert(1'b0); // Ddr3ControllerCore.scala:L895
                                   `else
                                     if(!1'b0) begin
-                                      $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L884
+                                      $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L895
                                     end
                                   `endif
                                 `endif
@@ -5784,8 +5784,8 @@ module Ddr3ControllerCore (
                           end
                         end
                       end else begin
-                        if(when_Ddr3ControllerCore_l899) begin
-                          if(when_Ddr3ControllerCore_l904) begin
+                        if(when_Ddr3ControllerCore_l910) begin
+                          if(when_Ddr3ControllerCore_l915) begin
                             bestCntDll <= rotScorer_sweepScore;
                             bestMag <= s2Mag;
                             bestSide <= s2Side;
@@ -5793,7 +5793,7 @@ module Ddr3ControllerCore (
                             bestSel <= rclksel;
                             bestRot <= rotScorer_sweepRot;
                           end
-                          if(when_Ddr3ControllerCore_l914) begin
+                          if(when_Ddr3ControllerCore_l925) begin
                             aligning <= 1'b1;
                             anchorLeft <= 2'b10;
                             navigateLeft <= ({1'd0,bestMag} <<< 1'd1);
@@ -5806,16 +5806,16 @@ module Ddr3ControllerCore (
                             s2Mag <= bestMag;
                             `ifndef SYNTHESIS
                               `ifdef FORMAL
-                                assert(1'b0); // Ddr3ControllerCore.scala:L929
+                                assert(1'b0); // Ddr3ControllerCore.scala:L940
                               `else
                                 if(!1'b0) begin
-                                  $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L929
+                                  $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L940
                                 end
                               `endif
                             `endif
                             cycle <= 7'h01;
                           end else begin
-                            if(when_Ddr3ControllerCore_l939) begin
+                            if(when_Ddr3ControllerCore_l950) begin
                               aligning <= 1'b1;
                               anchorLeft <= 2'b10;
                               navigateLeft <= ({1'd0,bestMag} <<< 1'd1);
@@ -5828,10 +5828,10 @@ module Ddr3ControllerCore (
                               s2Mag <= bestMag;
                               `ifndef SYNTHESIS
                                 `ifdef FORMAL
-                                  assert(1'b0); // Ddr3ControllerCore.scala:L952
+                                  assert(1'b0); // Ddr3ControllerCore.scala:L963
                                 `else
                                   if(!1'b0) begin
-                                    $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L952
+                                    $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L963
                                   end
                                 `endif
                               `endif
@@ -5843,8 +5843,8 @@ module Ddr3ControllerCore (
                               s2Mag <= s1Mag;
                               rclkpos <= _zz_rclkpos;
                               rdir <= s0Side;
-                              if(when_Ddr3ControllerCore_l975) begin
-                                if(when_Ddr3ControllerCore_l981) begin
+                              if(when_Ddr3ControllerCore_l986) begin
+                                if(when_Ddr3ControllerCore_l992) begin
                                   s0Side <= 1'b1;
                                   s0Mag <= 7'h01;
                                   s1Side <= 1'b1;
@@ -5857,15 +5857,15 @@ module Ddr3ControllerCore (
                                   applyArmed <= 1'b0;
                                   `ifndef SYNTHESIS
                                     `ifdef FORMAL
-                                      assert(1'b0); // Ddr3ControllerCore.scala:L993
+                                      assert(1'b0); // Ddr3ControllerCore.scala:L1004
                                     `else
                                       if(!1'b0) begin
-                                        $display("NOTE RCALIB dll side switch to minus"); // Ddr3ControllerCore.scala:L993
+                                        $display("NOTE RCALIB dll side switch to minus"); // Ddr3ControllerCore.scala:L1004
                                       end
                                     `endif
                                   `endif
                                 end else begin
-                                  if(when_Ddr3ControllerCore_l1003) begin
+                                  if(when_Ddr3ControllerCore_l1014) begin
                                     s0Mag <= (s0Mag + 7'h01);
                                     rmove <= 1'b1;
                                     pinLeft <= 2'b10;
@@ -5876,14 +5876,14 @@ module Ddr3ControllerCore (
                                 dllSweepOn <= 1'b0;
                                 `ifndef SYNTHESIS
                                   `ifdef FORMAL
-                                    assert(1'b0); // Ddr3ControllerCore.scala:L1020
+                                    assert(1'b0); // Ddr3ControllerCore.scala:L1031
                                   `else
                                     if(!1'b0) begin
-                                      $display("NOTE RCALIB window side=%x mag=%x pos=%x rot=%x score=%x", bestSide, bestMag, bestPos, bestRot, bestCntDll); // Ddr3ControllerCore.scala:L1020
+                                      $display("NOTE RCALIB window side=%x mag=%x pos=%x rot=%x score=%x", bestSide, bestMag, bestPos, bestRot, bestCntDll); // Ddr3ControllerCore.scala:L1031
                                     end
                                   `endif
                                 `endif
-                                if(when_Ddr3ControllerCore_l1022) begin
+                                if(when_Ddr3ControllerCore_l1033) begin
                                   rcalib_done <= 1'b1;
                                 end
                                 nRAS_0 <= CMD_PreCharge[2];
@@ -5892,7 +5892,7 @@ module Ddr3ControllerCore (
                                 BA_0 <= 3'b000;
                                 A_0 <= {13'd0, _zz_A_0_13};
                               end
-                              if(when_Ddr3ControllerCore_l1027) begin
+                              if(when_Ddr3ControllerCore_l1038) begin
                                 trainDone <= 1'b1;
                                 needPoison <= 1'b0;
                                 bistReturn <= 1'b1;
@@ -5904,7 +5904,7 @@ module Ddr3ControllerCore (
                         end
                       end
                     end else begin
-                      if(when_Ddr3ControllerCore_l1052) begin
+                      if(when_Ddr3ControllerCore_l1063) begin
                         bestCnt <= rotScorer_sweepScore;
                         bestPos <= rclkpos;
                         bestSel <= rclksel;
@@ -5912,15 +5912,15 @@ module Ddr3ControllerCore (
                         dbg_missMask <= rotScorer_sweepMiss;
                       end
                       rclksel <= _zz_rclksel;
-                      if(when_Ddr3ControllerCore_l1060) begin
+                      if(when_Ddr3ControllerCore_l1071) begin
                         rclkpos <= _zz_rclkpos_1;
                       end
-                      if(when_Ddr3ControllerCore_l1064) begin
+                      if(when_Ddr3ControllerCore_l1075) begin
                         rclkpos <= bestPos;
                         rclksel <= bestSel;
-                        if(when_Ddr3ControllerCore_l1071) begin
-                          if(when_Ddr3ControllerCore_l1079) begin
-                            if(when_Ddr3ControllerCore_l1081) begin
+                        if(when_Ddr3ControllerCore_l1082) begin
+                          if(when_Ddr3ControllerCore_l1090) begin
+                            if(when_Ddr3ControllerCore_l1092) begin
                               shiftCalDone <= 1'b1;
                               rcalib_tries <= 10'h028;
                               trainDone <= 1'b1;
@@ -5929,7 +5929,7 @@ module Ddr3ControllerCore (
                               state <= Ddr3State_WRITE;
                               cycle <= 7'h0;
                             end else begin
-                              if(when_Ddr3ControllerCore_l1087) begin
+                              if(when_Ddr3ControllerCore_l1098) begin
                                 best0 <= bestCnt;
                                 bestMode <= wrMode;
                                 best0Pos <= bestPos;
@@ -5937,7 +5937,7 @@ module Ddr3ControllerCore (
                                 best0Rot <= bestRot;
                                 best0Miss <= dbg_missMask;
                               end
-                              if(when_Ddr3ControllerCore_l1095) begin
+                              if(when_Ddr3ControllerCore_l1106) begin
                                 tryMode <= _zz_wrMode;
                                 wrMode <= _zz_wrMode;
                                 rcalib_tries <= 10'h0;
@@ -5948,7 +5948,7 @@ module Ddr3ControllerCore (
                                 state <= Ddr3State_WRITE;
                                 cycle <= 7'h0;
                               end else begin
-                                if(when_Ddr3ControllerCore_l1103) begin
+                                if(when_Ddr3ControllerCore_l1114) begin
                                   bestCnt <= best0;
                                   bestPos <= best0Pos;
                                   bestSel <= best0Sel;
@@ -5967,18 +5967,18 @@ module Ddr3ControllerCore (
                             end
                           end
                           if(scanOn) begin
-                            if(when_Ddr3ControllerCore_l1121) begin
+                            if(when_Ddr3ControllerCore_l1132) begin
                               bestSurveyCnt <= bestCnt;
                               bestSurveySide <= scSide;
                               bestSurveyMag <= scMag;
                             end
-                            if(when_Ddr3ControllerCore_l1128) begin
+                            if(when_Ddr3ControllerCore_l1139) begin
                               `ifndef SYNTHESIS
                                 `ifdef FORMAL
-                                  assert(1'b0); // Ddr3ControllerCore.scala:L1130
+                                  assert(1'b0); // Ddr3ControllerCore.scala:L1141
                                 `else
                                   if(!1'b0) begin
-                                    $display("NOTE RCALIB scan sweep at side=%x mag=%x score=%x", scSide, scMag, bestCnt); // Ddr3ControllerCore.scala:L1130
+                                    $display("NOTE RCALIB scan sweep at side=%x mag=%x score=%x", scSide, scMag, bestCnt); // Ddr3ControllerCore.scala:L1141
                                   end
                                 `endif
                               `endif
@@ -6002,7 +6002,7 @@ module Ddr3ControllerCore (
                               applyArmed <= 1'b0;
                               cycle <= 7'h01;
                             end else begin
-                              if(when_Ddr3ControllerCore_l1137) begin
+                              if(when_Ddr3ControllerCore_l1148) begin
                                 scMag <= (scMag + 7'h02);
                                 rcalib_tries <= 10'h0;
                                 bestCnt <= 4'b0000;
@@ -6019,7 +6019,7 @@ module Ddr3ControllerCore (
                                 applyArmed <= 1'b0;
                                 cycle <= 7'h01;
                               end else begin
-                                if(when_Ddr3ControllerCore_l1142) begin
+                                if(when_Ddr3ControllerCore_l1153) begin
                                   scSide <= 1'b1;
                                   scMag <= 7'h02;
                                   rcalib_tries <= 10'h0;
@@ -6037,7 +6037,7 @@ module Ddr3ControllerCore (
                                   applyArmed <= 1'b0;
                                   cycle <= 7'h01;
                                 end else begin
-                                  if(when_Ddr3ControllerCore_l1149) begin
+                                  if(when_Ddr3ControllerCore_l1160) begin
                                     scMag <= (scMag + 7'h02);
                                     rcalib_tries <= 10'h0;
                                     bestCnt <= 4'b0000;
@@ -6056,10 +6056,10 @@ module Ddr3ControllerCore (
                                   end else begin
                                     `ifndef SYNTHESIS
                                       `ifdef FORMAL
-                                        assert(1'b0); // Ddr3ControllerCore.scala:L1157
+                                        assert(1'b0); // Ddr3ControllerCore.scala:L1168
                                       `else
                                         if(!1'b0) begin
-                                          $display("NOTE RCALIB scan done best side=%x mag=%x score=%x", bestSurveySide, bestSurveyMag, bestSurveyCnt); // Ddr3ControllerCore.scala:L1157
+                                          $display("NOTE RCALIB scan done best side=%x mag=%x score=%x", bestSurveySide, bestSurveyMag, bestSurveyCnt); // Ddr3ControllerCore.scala:L1168
                                         end
                                       `endif
                                     `endif
@@ -6092,7 +6092,7 @@ module Ddr3ControllerCore (
                               bestSurveySide <= 1'b0;
                               bestSurveyMag <= 7'h0;
                               rclksel[0] <= 1'b0;
-                              if(when_Ddr3ControllerCore_l1178) begin
+                              if(when_Ddr3ControllerCore_l1189) begin
                                 dllSweepOn <= 1'b1;
                                 bestCntDll <= 4'b0000;
                                 bestSide <= 1'b0;
@@ -6111,16 +6111,16 @@ module Ddr3ControllerCore (
                                 applyArmed <= 1'b0;
                                 `ifndef SYNTHESIS
                                   `ifdef FORMAL
-                                    assert(1'b0); // Ddr3ControllerCore.scala:L1207
+                                    assert(1'b0); // Ddr3ControllerCore.scala:L1218
                                   `else
                                     if(!1'b0) begin
-                                      $display("NOTE RCALIB window start mag0=%x n=%x", sweepMag0, sweepMagN); // Ddr3ControllerCore.scala:L1207
+                                      $display("NOTE RCALIB window start mag0=%x n=%x", sweepMag0, sweepMagN); // Ddr3ControllerCore.scala:L1218
                                     end
                                   `endif
                                 `endif
                                 cycle <= 7'h01;
                               end else begin
-                                if(when_Ddr3ControllerCore_l1215) begin
+                                if(when_Ddr3ControllerCore_l1226) begin
                                   dllSweepOn <= 1'b1;
                                   bestCntDll <= 4'b0000;
                                   bestSide <= 1'b0;
@@ -6139,10 +6139,10 @@ module Ddr3ControllerCore (
                                   bestCnt <= 4'b0000;
                                   `ifndef SYNTHESIS
                                     `ifdef FORMAL
-                                      assert(1'b0); // Ddr3ControllerCore.scala:L1244
+                                      assert(1'b0); // Ddr3ControllerCore.scala:L1255
                                     `else
                                       if(!1'b0) begin
-                                        $display("NOTE RCALIB scan start"); // Ddr3ControllerCore.scala:L1244
+                                        $display("NOTE RCALIB scan start"); // Ddr3ControllerCore.scala:L1255
                                       end
                                     `endif
                                   `endif
@@ -6166,14 +6166,14 @@ module Ddr3ControllerCore (
                           dllSweepOn <= 1'b0;
                           `ifndef SYNTHESIS
                             `ifdef FORMAL
-                              assert(1'b0); // Ddr3ControllerCore.scala:L1253
+                              assert(1'b0); // Ddr3ControllerCore.scala:L1264
                             `else
                               if(!1'b0) begin
-                                $display("NOTE RCALIB lock best pos=%x sel=%x rot=%x score=%x", bestPos, bestSel, bestRot, bestCnt); // Ddr3ControllerCore.scala:L1253
+                                $display("NOTE RCALIB lock best pos=%x sel=%x rot=%x score=%x", bestPos, bestSel, bestRot, bestCnt); // Ddr3ControllerCore.scala:L1264
                               end
                             `endif
                           `endif
-                          if(when_Ddr3ControllerCore_l1260) begin
+                          if(when_Ddr3ControllerCore_l1271) begin
                             rcalib_done <= 1'b1;
                             nRAS_0 <= CMD_PreCharge[2];
                             nCAS_0 <= CMD_PreCharge[1];
@@ -6262,7 +6262,7 @@ module Ddr3ControllerCore (
                       cycle <= 7'h0;
                     end else begin
                       if(io_req_valid) begin
-                        if(when_Ddr3ControllerCore_l1484) begin
+                        if(when_Ddr3ControllerCore_l1495) begin
                           nRAS_0 <= CMD_PreCharge[2];
                           nCAS_0 <= CMD_PreCharge[1];
                           nWE_0 <= CMD_PreCharge[0];
@@ -6274,7 +6274,7 @@ module Ddr3ControllerCore (
                           cycle <= 7'h01;
                           busy <= 1'b1;
                         end else begin
-                          if(when_Ddr3ControllerCore_l1493) begin
+                          if(when_Ddr3ControllerCore_l1504) begin
                             nRAS_0 <= CMD_BankActivate[2];
                             nCAS_0 <= CMD_BankActivate[1];
                             nWE_0 <= CMD_BankActivate[0];
@@ -6312,7 +6312,7 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_PRECHARGE : begin
-              if(when_Ddr3ControllerCore_l1525) begin
+              if(when_Ddr3ControllerCore_l1536) begin
                 if(prechForReq) begin
                   prechForReq <= 1'b0;
                   nRAS_0 <= CMD_BankActivate[2];
@@ -6355,22 +6355,22 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_READ : begin
-              if(when_Ddr3ControllerCore_l1571) begin
+              if(when_Ddr3ControllerCore_l1582) begin
                 nRAS_2 <= CMD_Read[2];
                 nCAS_2 <= CMD_Read[1];
                 nWE_2 <= CMD_Read[0];
                 BA_2 <= _zz_BA_2;
                 A_2 <= _zz_A_2[13:0];
               end
-              if(when_Ddr3ControllerCore_l1575) begin
+              if(when_Ddr3ControllerCore_l1586) begin
                 nRAS_2 <= CMD_Read[2];
                 nCAS_2 <= CMD_Read[1];
                 nWE_2 <= CMD_Read[0];
                 BA_2 <= _zz_BA_2;
                 A_2 <= _zz_A_2[13:0];
               end
-              if(when_Ddr3ControllerCore_l1580) begin
-                if(when_Ddr3ControllerCore_l1581) begin
+              if(when_Ddr3ControllerCore_l1591) begin
+                if(when_Ddr3ControllerCore_l1592) begin
                   rdHavePending <= 1'b1;
                   rdExtraCnt <= (rdExtraCnt + 6'h01);
                 end else begin
@@ -6382,21 +6382,21 @@ module Ddr3ControllerCore (
               end
               data_ready <= _zz_data_ready;
               rdRspLeft <= (_zz_rdRspLeft - _zz_rdRspLeft_3);
-              if(when_Ddr3ControllerCore_l1599) begin
+              if(when_Ddr3ControllerCore_l1610) begin
                 busy <= 1'b0;
                 state <= Ddr3State_IDLE;
               end
             end
             Ddr3State_WRITE : begin
               if(trainDone) begin
-                if(when_Ddr3ControllerCore_l1614) begin
+                if(when_Ddr3ControllerCore_l1625) begin
                   nRAS_2 <= CMD_Write[2];
                   nCAS_2 <= CMD_Write[1];
                   nWE_2 <= CMD_Write[0];
                   BA_2 <= _zz_BA_2_1;
                   A_2 <= _zz_A_2_6[13:0];
                 end
-                if(when_Ddr3ControllerCore_l1620) begin
+                if(when_Ddr3ControllerCore_l1631) begin
                   case(wrMode)
                     2'b00 : begin
                       dqs_out <= 8'h40;
@@ -6428,7 +6428,7 @@ module Ddr3ControllerCore (
                     end
                   endcase
                 end
-                if(when_Ddr3ControllerCore_l1655) begin
+                if(when_Ddr3ControllerCore_l1666) begin
                   case(wrMode)
                     2'b00 : begin
                       dqs_out <= 8'h55;
@@ -6512,7 +6512,7 @@ module Ddr3ControllerCore (
                     end
                   endcase
                 end
-                if(when_Ddr3ControllerCore_l1741) begin
+                if(when_Ddr3ControllerCore_l1752) begin
                   case(wrMode)
                     2'b00, 2'b01 : begin
                       dqs_out <= 8'h0;
@@ -6543,7 +6543,7 @@ module Ddr3ControllerCore (
                     end
                   endcase
                 end
-                if(when_Ddr3ControllerCore_l1773) begin
+                if(when_Ddr3ControllerCore_l1784) begin
                   trainDone <= 1'b0;
                   if(needPoison) begin
                     state <= Ddr3State_IDLE;
@@ -6554,17 +6554,17 @@ module Ddr3ControllerCore (
                   end
                 end
               end else begin
-                if(when_Ddr3ControllerCore_l1791) begin
+                if(when_Ddr3ControllerCore_l1802) begin
                   nRAS_2 <= CMD_Write[2];
                   nCAS_2 <= CMD_Write[1];
                   nWE_2 <= CMD_Write[0];
                   BA_2 <= _zz_BA_2_1;
                   A_2 <= _zz_A_2_8[13:0];
                 end
-                st1Valid <= when_Ddr3ControllerCore_l1791;
+                st1Valid <= when_Ddr3ControllerCore_l1802;
                 st2Valid <= st1Valid;
                 st3Valid <= st2Valid;
-                if(when_Ddr3ControllerCore_l1803) begin
+                if(when_Ddr3ControllerCore_l1814) begin
                   wrHavePending <= 1'b1;
                   wrExtraCnt <= (wrExtraCnt + 6'h01);
                 end else begin
@@ -6573,7 +6573,7 @@ module Ddr3ControllerCore (
                 end
                 case(wrMode)
                   2'b00 : begin
-                    if(when_Ddr3ControllerCore_l1814) begin
+                    if(when_Ddr3ControllerCore_l1825) begin
                       dqs_out <= 8'h40;
                       dqs_oen <= 4'b0011;
                       dq_oen <= 4'b0111;
@@ -6617,7 +6617,7 @@ module Ddr3ControllerCore (
                     end
                   end
                   2'b01 : begin
-                    if(when_Ddr3ControllerCore_l1844) begin
+                    if(when_Ddr3ControllerCore_l1855) begin
                       dqs_out <= 8'h40;
                       dqs_oen <= 4'b0011;
                       dq_oen <= 4'b0011;
@@ -6669,11 +6669,11 @@ module Ddr3ControllerCore (
                     end
                   end
                   2'b10 : begin
-                    if(when_Ddr3ControllerCore_l1880) begin
+                    if(when_Ddr3ControllerCore_l1891) begin
                       dqs_out <= 8'h0;
                       dqs_oen <= 4'b0111;
                     end else begin
-                      if(when_Ddr3ControllerCore_l1883) begin
+                      if(when_Ddr3ControllerCore_l1894) begin
                         dqs_out <= 8'h55;
                         dqs_oen <= 4'b0000;
                         dq_oen <= 4'b0000;
@@ -6694,7 +6694,7 @@ module Ddr3ControllerCore (
                         dq_out_7 <= st2Req_wdata[111 : 96];
                         dm_out_7 <= (~ st2Req_wstrb[13 : 12]);
                       end else begin
-                        if(when_Ddr3ControllerCore_l1893) begin
+                        if(when_Ddr3ControllerCore_l1904) begin
                           dqs_out <= 8'h55;
                           dqs_oen <= 4'b0000;
                           dq_oen <= 4'b0000;
@@ -6729,7 +6729,7 @@ module Ddr3ControllerCore (
                     end
                   end
                   default : begin
-                    if(when_Ddr3ControllerCore_l1914) begin
+                    if(when_Ddr3ControllerCore_l1925) begin
                       dqs_out <= 8'h54;
                       dqs_oen <= 4'b0000;
                       dq_oen <= 4'b0001;
@@ -6746,7 +6746,7 @@ module Ddr3ControllerCore (
                       dq_out_7 <= st2Req_wdata[79 : 64];
                       dm_out_7 <= (~ st2Req_wstrb[9 : 8]);
                     end else begin
-                      if(when_Ddr3ControllerCore_l1924) begin
+                      if(when_Ddr3ControllerCore_l1935) begin
                         dqs_out <= 8'h55;
                         dqs_oen <= 4'b0000;
                         dq_oen <= 4'b0000;
@@ -6784,21 +6784,21 @@ module Ddr3ControllerCore (
                     end
                   end
                 endcase
-                if(when_Ddr3ControllerCore_l1791) begin
+                if(when_Ddr3ControllerCore_l1802) begin
                   wrCooldown <= ((2'b10 <= wrMode) ? 4'b0101 : 4'b0100);
                 end else begin
-                  if(when_Ddr3ControllerCore_l1952) begin
+                  if(when_Ddr3ControllerCore_l1963) begin
                     wrCooldown <= (wrCooldown - 4'b0001);
                   end
                 end
-                if(when_Ddr3ControllerCore_l1956) begin
+                if(when_Ddr3ControllerCore_l1967) begin
                   busy <= 1'b0;
                   state <= Ddr3State_IDLE;
                 end
               end
             end
             default : begin
-              if(when_Ddr3ControllerCore_l1965) begin
+              if(when_Ddr3ControllerCore_l1976) begin
                 busy <= 1'b0;
                 state <= Ddr3State_IDLE;
               end
@@ -7003,7 +7003,7 @@ module Ddr3ControllerCore (
       dqPrevVec_5 <= io_phy_dq_in_5;
       dqPrevVec_6 <= io_phy_dq_in_6;
       dqPrevVec_7 <= io_phy_dq_in_7;
-      if(when_Ddr3ControllerCore_l2143) begin
+      if(when_Ddr3ControllerCore_l2167) begin
         init_done_latched <= 1'b1;
       end
     end
@@ -7011,7 +7011,7 @@ module Ddr3ControllerCore (
 
   always @(posedge io_pclk) begin
     if(io_phy_rst_lock_n) begin
-      if(when_Ddr3ControllerCore_l475) begin
+      if(when_Ddr3ControllerCore_l486) begin
         case(state)
           Ddr3State_RST_WAIT : begin
           end
@@ -7026,13 +7026,13 @@ module Ddr3ControllerCore (
           Ddr3State_READ_CALIB : begin
             case(cycle)
               7'h0e : begin
-                if(!when_Ddr3ControllerCore_l777) begin
+                if(!when_Ddr3ControllerCore_l788) begin
                   if(dllSweepOn) begin
-                    if(!when_Ddr3ControllerCore_l815) begin
-                      if(when_Ddr3ControllerCore_l899) begin
-                        if(!when_Ddr3ControllerCore_l914) begin
-                          if(!when_Ddr3ControllerCore_l939) begin
-                            if(when_Ddr3ControllerCore_l1027) begin
+                    if(!when_Ddr3ControllerCore_l826) begin
+                      if(when_Ddr3ControllerCore_l910) begin
+                        if(!when_Ddr3ControllerCore_l925) begin
+                          if(!when_Ddr3ControllerCore_l950) begin
+                            if(when_Ddr3ControllerCore_l1038) begin
                               reqReg_write <= 1'b1;
                               reqReg_addr <= 27'h0;
                               reqReg_wdata <= trainPat;
@@ -7043,16 +7043,16 @@ module Ddr3ControllerCore (
                       end
                     end
                   end else begin
-                    if(when_Ddr3ControllerCore_l1064) begin
-                      if(when_Ddr3ControllerCore_l1071) begin
-                        if(when_Ddr3ControllerCore_l1079) begin
-                          if(when_Ddr3ControllerCore_l1081) begin
+                    if(when_Ddr3ControllerCore_l1075) begin
+                      if(when_Ddr3ControllerCore_l1082) begin
+                        if(when_Ddr3ControllerCore_l1090) begin
+                          if(when_Ddr3ControllerCore_l1092) begin
                             reqReg_write <= 1'b1;
                             reqReg_addr <= 27'h0;
                             reqReg_wdata <= trainPat;
                             reqReg_wstrb <= 16'hffff;
                           end else begin
-                            if(when_Ddr3ControllerCore_l1095) begin
+                            if(when_Ddr3ControllerCore_l1106) begin
                               reqReg_write <= 1'b1;
                               reqReg_addr <= 27'h0;
                               reqReg_wdata <= trainPat;
@@ -7067,8 +7067,8 @@ module Ddr3ControllerCore (
                         end
                         if(!scanOn) begin
                           if(shiftCalDone) begin
-                            if(!when_Ddr3ControllerCore_l1178) begin
-                              if(when_Ddr3ControllerCore_l1215) begin
+                            if(!when_Ddr3ControllerCore_l1189) begin
+                              if(when_Ddr3ControllerCore_l1226) begin
                                 reqReg_write <= 1'b1;
                                 reqReg_addr <= 27'h0;
                                 reqReg_wdata <= trainPat;
@@ -7120,8 +7120,8 @@ module Ddr3ControllerCore (
           Ddr3State_PRECHARGE : begin
           end
           Ddr3State_READ : begin
-            if(when_Ddr3ControllerCore_l1580) begin
-              if(when_Ddr3ControllerCore_l1581) begin
+            if(when_Ddr3ControllerCore_l1591) begin
+              if(when_Ddr3ControllerCore_l1592) begin
                 reqReg_write <= io_req_payload_write;
                 reqReg_addr <= io_req_payload_addr;
                 reqReg_wdata <= io_req_payload_wdata;
@@ -7131,7 +7131,7 @@ module Ddr3ControllerCore (
           end
           Ddr3State_WRITE : begin
             if(!trainDone) begin
-              if(when_Ddr3ControllerCore_l1791) begin
+              if(when_Ddr3ControllerCore_l1802) begin
                 st1Req_write <= reqReg_write;
                 st1Req_addr <= reqReg_addr;
                 st1Req_wdata <= reqReg_wdata;
@@ -7145,7 +7145,7 @@ module Ddr3ControllerCore (
               st3Req_addr <= st2Req_addr;
               st3Req_wdata <= st2Req_wdata;
               st3Req_wstrb <= st2Req_wstrb;
-              if(when_Ddr3ControllerCore_l1803) begin
+              if(when_Ddr3ControllerCore_l1814) begin
                 reqReg_write <= io_req_payload_write;
                 reqReg_addr <= io_req_payload_addr;
                 reqReg_wdata <= io_req_payload_wdata;
