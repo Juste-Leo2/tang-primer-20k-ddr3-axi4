@@ -235,6 +235,17 @@ def main() -> int:
 
     work = args.workdir.resolve()
     work.mkdir(parents=True, exist_ok=True)
+    if args.preset == "demo" and cst_path.exists():
+        cst_text = cst_path.read_text(encoding="utf-8")
+        if "uart_rxp" not in cst_text:
+            staged_cst = work / cst_path.name
+            staged_cst.write_text(
+                cst_text.rstrip()
+                + '\nIO_LOC "uart_rxp" T13;\n'
+                  'IO_PORT "uart_rxp" IO_TYPE=LVCMOS33 PULL_MODE=UP;\n',
+                encoding="utf-8",
+            )
+            cst_path = staged_cst
     synth_ys = work / f"{top}_synth.ys"
     synth_json = work / f"{top}_synth.json"
     synth_log = work / f"{top}_yosys.log"
