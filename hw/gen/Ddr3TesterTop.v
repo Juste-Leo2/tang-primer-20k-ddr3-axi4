@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : Ddr3TesterTop
-// Git hash  : ed27e16b8e1e20d55b845f84b09ab74d7c744ad2
-// Date      : 28/11/2026, 10:43:01
+// Git hash  : 02e63ef51b0b58a0ca9ff39dae65730d29dab356
+// Date      : 06/12/2026, 19:22:56
 
 `timescale 1ns/1ps
 
@@ -39,6 +39,8 @@ module Ddr3TesterTop (
   wire       [2:0]    ddr3_io_status_best_rot;
   wire       [3:0]    ddr3_io_status_best_score;
   wire       [3:0]    ddr3_io_status_dbg_state;
+  wire       [31:0]   ddr3_io_status_dbg_cal;
+  wire       [159:0]  ddr3_io_status_dbg_wsweep;
   wire                ddr3_io_axi_ar_ready;
   wire                ddr3_io_axi_aw_ready;
   wire                ddr3_io_axi_w_ready;
@@ -113,6 +115,8 @@ module Ddr3TesterTop (
     .io_status_best_rot         (ddr3_io_status_best_rot[2:0]                 ), //o
     .io_status_best_score       (ddr3_io_status_best_score[3:0]               ), //o
     .io_status_dbg_state        (ddr3_io_status_dbg_state[3:0]                ), //o
+    .io_status_dbg_cal          (ddr3_io_status_dbg_cal[31:0]                 ), //o
+    .io_status_dbg_wsweep       (ddr3_io_status_dbg_wsweep[159:0]             ), //o
     .io_axi_aw_valid            (hostArea_engine_io_axi_aw_valid              ), //i
     .io_axi_aw_ready            (ddr3_io_axi_aw_ready                         ), //o
     .io_axi_aw_payload_addr     (hostArea_engine_io_axi_aw_payload_addr[31:0] ), //i
@@ -218,6 +222,8 @@ module Ddr3TesterTop (
     .io_best_rot              (ddr3_io_status_best_rot[2:0]                 ), //i
     .io_best_score            (ddr3_io_status_best_score[3:0]               ), //i
     .io_dbg_state             (ddr3_io_status_dbg_state[3:0]                ), //i
+    .io_dbg_cal               (ddr3_io_status_dbg_cal[31:0]                 ), //i
+    .io_dbg_wsweep            (ddr3_io_status_dbg_wsweep[159:0]             ), //i
     .io_uart_tx               (hostArea_engine_io_uart_tx                   ), //o
     .io_test_busy             (hostArea_engine_io_test_busy                 ), //o
     .io_test_pass             (hostArea_engine_io_test_pass                 ), //o
@@ -303,6 +309,8 @@ module Ddr3MemtestEngine (
   input  wire [2:0]    io_best_rot,
   input  wire [3:0]    io_best_score,
   input  wire [3:0]    io_dbg_state,
+  input  wire [31:0]   io_dbg_cal,
+  input  wire [159:0]  io_dbg_wsweep,
   output wire          io_uart_tx,
   output wire          io_test_busy,
   output wire          io_test_pass,
@@ -316,24 +324,25 @@ module Ddr3MemtestEngine (
   localparam fsm_sWaitCalib = 5'd2;
   localparam fsm_sPrintCalib = 5'd3;
   localparam fsm_sPrintBanner = 5'd4;
-  localparam fsm_sSingleWriteAW = 5'd5;
-  localparam fsm_sSingleWriteW = 5'd6;
-  localparam fsm_sSingleWriteB = 5'd7;
-  localparam fsm_sSingleReadAR = 5'd8;
-  localparam fsm_sSingleReadR = 5'd9;
-  localparam fsm_sPatchWriteAW = 5'd10;
-  localparam fsm_sPatchWriteW = 5'd11;
-  localparam fsm_sPatchWriteB = 5'd12;
-  localparam fsm_sPatchReadAR = 5'd13;
-  localparam fsm_sPatchReadR = 5'd14;
-  localparam fsm_sBulkWriteAW = 5'd15;
-  localparam fsm_sBulkWriteW = 5'd16;
-  localparam fsm_sBulkWriteB = 5'd17;
-  localparam fsm_sBulkReadAR = 5'd18;
-  localparam fsm_sBulkReadR = 5'd19;
-  localparam fsm_sReportPass = 5'd20;
-  localparam fsm_sReportFail = 5'd21;
-  localparam fsm_sLoopDelay = 5'd22;
+  localparam fsm_sPrintSweep = 5'd5;
+  localparam fsm_sSingleWriteAW = 5'd6;
+  localparam fsm_sSingleWriteW = 5'd7;
+  localparam fsm_sSingleWriteB = 5'd8;
+  localparam fsm_sSingleReadAR = 5'd9;
+  localparam fsm_sSingleReadR = 5'd10;
+  localparam fsm_sPatchWriteAW = 5'd11;
+  localparam fsm_sPatchWriteW = 5'd12;
+  localparam fsm_sPatchWriteB = 5'd13;
+  localparam fsm_sPatchReadAR = 5'd14;
+  localparam fsm_sPatchReadR = 5'd15;
+  localparam fsm_sBulkWriteAW = 5'd16;
+  localparam fsm_sBulkWriteW = 5'd17;
+  localparam fsm_sBulkWriteB = 5'd18;
+  localparam fsm_sBulkReadAR = 5'd19;
+  localparam fsm_sBulkReadR = 5'd20;
+  localparam fsm_sReportPass = 5'd21;
+  localparam fsm_sReportFail = 5'd22;
+  localparam fsm_sLoopDelay = 5'd23;
 
   wire                uart_io_write_ready;
   wire                uart_io_txd;
@@ -366,6 +375,27 @@ module Ddr3MemtestEngine (
   wire       [2:0]    _zz_nextPrintChar_21;
   reg        [7:0]    _zz_nextPrintChar_22;
   wire       [3:0]    _zz_nextPrintChar_23;
+  reg        [7:0]    _zz_nextPrintChar_24;
+  wire       [3:0]    _zz_nextPrintChar_25;
+  reg        [7:0]    _zz_nextPrintChar_26;
+  wire       [3:0]    _zz_nextPrintChar_27;
+  reg        [7:0]    _zz_nextPrintChar_28;
+  wire       [3:0]    _zz_nextPrintChar_29;
+  reg        [7:0]    _zz_nextPrintChar_30;
+  wire       [3:0]    _zz_nextPrintChar_31;
+  reg        [7:0]    _zz_nextPrintChar_32;
+  wire       [3:0]    _zz_nextPrintChar_33;
+  reg        [7:0]    _zz_nextPrintChar_34;
+  wire       [3:0]    _zz_nextPrintChar_35;
+  reg        [7:0]    _zz_nextPrintChar_36;
+  wire       [3:0]    _zz_nextPrintChar_37;
+  reg        [7:0]    _zz_nextPrintChar_38;
+  wire       [3:0]    _zz_nextPrintChar_39;
+  reg        [7:0]    _zz_nextPrintChar_40;
+  wire       [3:0]    _zz_nextPrintChar_41;
+  reg        [3:0]    _zz_nextPrintChar_42;
+  wire       [5:0]    _zz_nextPrintChar_43;
+  wire       [6:0]    _zz_nextPrintChar_44;
   reg        [63:0]   _zz_io_axi_w_payload_data_1;
   reg        [63:0]   _zz__zz_errExpected;
   wire       [3:0]    _zz_errAddr;
@@ -375,18 +405,18 @@ module Ddr3MemtestEngine (
   wire       [31:0]   _zz__zz_io_axi_w_payload_data_1;
   reg        [63:0]   _zz_io_axi_w_payload_data_2;
   wire       [0:0]    _zz_io_axi_w_payload_data_3;
-  wire       [10:0]   _zz_when_Ddr3MemtestEngine_l525;
+  wire       [10:0]   _zz_when_Ddr3MemtestEngine_l574;
   wire       [31:0]   _zz__zz_errExpected_2;
   wire       [31:0]   _zz__zz_errExpected_2_1;
   reg        [63:0]   _zz__zz_errExpected_3;
   wire       [0:0]    _zz__zz_errExpected_3_1;
   wire       [31:0]   _zz_errAddr_2;
   wire       [3:0]    _zz_errAddr_3;
-  wire       [10:0]   _zz_when_Ddr3MemtestEngine_l572;
-  reg        [7:0]    _zz_nextPrintChar_24;
+  wire       [10:0]   _zz_when_Ddr3MemtestEngine_l621;
+  reg        [7:0]    _zz_nextPrintChar_45;
   reg        [3:0]    _zz_nextPrintNib;
   reg                 _zz_nextUseNib;
-  reg        [7:0]    _zz_nextPrintChar_25;
+  reg        [7:0]    _zz_nextPrintChar_46;
   reg        [3:0]    _zz_nextPrintNib_1;
   reg                 _zz_nextUseNib_1;
   wire                txStream_valid;
@@ -429,7 +459,7 @@ module Ddr3MemtestEngine (
   reg        [63:0]   errActual1;
   reg        [24:0]   hbCounter;
   reg                 hbReg;
-  wire                when_Ddr3MemtestEngine_l103;
+  wire                when_Ddr3MemtestEngine_l105;
   wire       [7:0]    fullStrb;
   reg        [10:0]   burstIndex;
   reg        [7:0]    beatIdx;
@@ -463,38 +493,82 @@ module Ddr3MemtestEngine (
   wire                fsm_wantKill;
   reg        [6:0]    fsm_msgIndex;
   reg        [27:0]   fsm_delayCounter;
+  wire       [3:0]    fsm_wsweepNibbles_0;
+  wire       [3:0]    fsm_wsweepNibbles_1;
+  wire       [3:0]    fsm_wsweepNibbles_2;
+  wire       [3:0]    fsm_wsweepNibbles_3;
+  wire       [3:0]    fsm_wsweepNibbles_4;
+  wire       [3:0]    fsm_wsweepNibbles_5;
+  wire       [3:0]    fsm_wsweepNibbles_6;
+  wire       [3:0]    fsm_wsweepNibbles_7;
+  wire       [3:0]    fsm_wsweepNibbles_8;
+  wire       [3:0]    fsm_wsweepNibbles_9;
+  wire       [3:0]    fsm_wsweepNibbles_10;
+  wire       [3:0]    fsm_wsweepNibbles_11;
+  wire       [3:0]    fsm_wsweepNibbles_12;
+  wire       [3:0]    fsm_wsweepNibbles_13;
+  wire       [3:0]    fsm_wsweepNibbles_14;
+  wire       [3:0]    fsm_wsweepNibbles_15;
+  wire       [3:0]    fsm_wsweepNibbles_16;
+  wire       [3:0]    fsm_wsweepNibbles_17;
+  wire       [3:0]    fsm_wsweepNibbles_18;
+  wire       [3:0]    fsm_wsweepNibbles_19;
+  wire       [3:0]    fsm_wsweepNibbles_20;
+  wire       [3:0]    fsm_wsweepNibbles_21;
+  wire       [3:0]    fsm_wsweepNibbles_22;
+  wire       [3:0]    fsm_wsweepNibbles_23;
+  wire       [3:0]    fsm_wsweepNibbles_24;
+  wire       [3:0]    fsm_wsweepNibbles_25;
+  wire       [3:0]    fsm_wsweepNibbles_26;
+  wire       [3:0]    fsm_wsweepNibbles_27;
+  wire       [3:0]    fsm_wsweepNibbles_28;
+  wire       [3:0]    fsm_wsweepNibbles_29;
+  wire       [3:0]    fsm_wsweepNibbles_30;
+  wire       [3:0]    fsm_wsweepNibbles_31;
+  wire       [3:0]    fsm_wsweepNibbles_32;
+  wire       [3:0]    fsm_wsweepNibbles_33;
+  wire       [3:0]    fsm_wsweepNibbles_34;
+  wire       [3:0]    fsm_wsweepNibbles_35;
+  wire       [3:0]    fsm_wsweepNibbles_36;
+  wire       [3:0]    fsm_wsweepNibbles_37;
+  wire       [3:0]    fsm_wsweepNibbles_38;
+  wire       [3:0]    fsm_wsweepNibbles_39;
   reg        [4:0]    fsm_stateReg;
   reg        [4:0]    fsm_stateNext;
-  wire                when_Ddr3MemtestEngine_l266;
-  wire                when_Ddr3MemtestEngine_l271;
-  wire                when_Ddr3MemtestEngine_l369;
+  wire                when_Ddr3MemtestEngine_l269;
+  wire                when_Ddr3MemtestEngine_l274;
+  wire                when_Ddr3MemtestEngine_l374;
+  wire                when_Ddr3MemtestEngine_l386;
+  wire                when_Ddr3MemtestEngine_l390;
+  wire                when_Ddr3MemtestEngine_l392;
+  wire                when_Ddr3MemtestEngine_l418;
   wire       [63:0]   _zz_errExpected;
-  wire                _zz_when_Ddr3MemtestEngine_l415;
-  wire                when_Ddr3MemtestEngine_l421;
-  wire                when_Ddr3MemtestEngine_l412;
-  wire                when_Ddr3MemtestEngine_l415;
-  wire                when_Ddr3MemtestEngine_l422;
+  wire                _zz_when_Ddr3MemtestEngine_l464;
+  wire                when_Ddr3MemtestEngine_l470;
+  wire                when_Ddr3MemtestEngine_l461;
+  wire                when_Ddr3MemtestEngine_l464;
+  wire                when_Ddr3MemtestEngine_l471;
   wire       [63:0]   _zz_errExpected_1;
-  wire                _zz_when_Ddr3MemtestEngine_l415_1;
-  wire                when_Ddr3MemtestEngine_l421_1;
-  wire                when_Ddr3MemtestEngine_l412_1;
-  wire                when_Ddr3MemtestEngine_l415_1;
-  wire                when_Ddr3MemtestEngine_l422_1;
+  wire                _zz_when_Ddr3MemtestEngine_l464_1;
+  wire                when_Ddr3MemtestEngine_l470_1;
+  wire                when_Ddr3MemtestEngine_l461_1;
+  wire                when_Ddr3MemtestEngine_l464_1;
+  wire                when_Ddr3MemtestEngine_l471_1;
   wire       [127:0]  _zz_io_axi_w_payload_data;
-  wire                when_Ddr3MemtestEngine_l514;
-  wire                when_Ddr3MemtestEngine_l525;
+  wire                when_Ddr3MemtestEngine_l563;
+  wire                when_Ddr3MemtestEngine_l574;
   wire       [127:0]  _zz_errExpected_2;
   wire       [63:0]   _zz_errExpected_3;
-  wire                _zz_when_Ddr3MemtestEngine_l554;
-  wire                when_Ddr3MemtestEngine_l554;
-  wire                when_Ddr3MemtestEngine_l567;
-  wire                when_Ddr3MemtestEngine_l571;
-  wire                when_Ddr3MemtestEngine_l572;
+  wire                _zz_when_Ddr3MemtestEngine_l603;
+  wire                when_Ddr3MemtestEngine_l603;
+  wire                when_Ddr3MemtestEngine_l616;
+  wire                when_Ddr3MemtestEngine_l620;
+  wire                when_Ddr3MemtestEngine_l621;
   wire       [5:0]    _zz_nextPrintChar;
-  wire                when_Ddr3MemtestEngine_l612;
+  wire                when_Ddr3MemtestEngine_l661;
   wire       [6:0]    _zz_nextPrintChar_1;
-  wire                when_Ddr3MemtestEngine_l657;
-  wire                when_Ddr3MemtestEngine_l670;
+  wire                when_Ddr3MemtestEngine_l706;
+  wire                when_Ddr3MemtestEngine_l719;
   `ifndef SYNTHESIS
   reg [111:0] fsm_stateReg_string;
   reg [111:0] fsm_stateNext_string;
@@ -509,18 +583,20 @@ module Ddr3MemtestEngine (
   assign _zz_nextPrintChar_17 = {1'd0, io_rclksel};
   assign _zz_nextPrintChar_21 = io_best_rot;
   assign _zz_nextPrintChar_20 = {1'd0, _zz_nextPrintChar_21};
+  assign _zz_nextPrintChar_44 = (fsm_msgIndex - 7'h09);
+  assign _zz_nextPrintChar_43 = _zz_nextPrintChar_44[5:0];
   assign _zz_errAddr = ({3'd0,singleIdx} <<< 2'd3);
   assign _zz_errAddr_1 = ({3'd0,singleIdx} <<< 2'd3);
   assign _zz__zz_io_axi_w_payload_data = (beatBlockAddr + 32'h00000002);
   assign _zz__zz_io_axi_w_payload_data_1 = (beatBlockAddr + 32'h00000001);
   assign _zz_io_axi_w_payload_data_3 = beatIdx[0:0];
-  assign _zz_when_Ddr3MemtestEngine_l525 = (burstIndex + 11'h040);
+  assign _zz_when_Ddr3MemtestEngine_l574 = (burstIndex + 11'h040);
   assign _zz__zz_errExpected_2 = (beatBlockAddr + 32'h00000002);
   assign _zz__zz_errExpected_2_1 = (beatBlockAddr + 32'h00000001);
   assign _zz__zz_errExpected_3_1 = beatIdx[0:0];
   assign _zz_errAddr_3 = ({3'd0,beatIdx[0 : 0]} <<< 2'd3);
   assign _zz_errAddr_2 = {28'd0, _zz_errAddr_3};
-  assign _zz_when_Ddr3MemtestEngine_l572 = (burstIndex + 11'h040);
+  assign _zz_when_Ddr3MemtestEngine_l621 = (burstIndex + 11'h040);
   assign _zz_printChar_1 = stageNib;
   assign _zz_nextPrintChar_3 = io_dbg_state;
   assign _zz_nextPrintChar_5 = io_wstep[7 : 4];
@@ -531,6 +607,15 @@ module Ddr3MemtestEngine (
   assign _zz_nextPrintChar_16 = _zz_nextPrintChar_17;
   assign _zz_nextPrintChar_19 = _zz_nextPrintChar_20;
   assign _zz_nextPrintChar_23 = io_best_score;
+  assign _zz_nextPrintChar_25 = io_dbg_cal[31 : 28];
+  assign _zz_nextPrintChar_27 = io_dbg_cal[27 : 24];
+  assign _zz_nextPrintChar_29 = io_dbg_cal[23 : 20];
+  assign _zz_nextPrintChar_31 = io_dbg_cal[19 : 16];
+  assign _zz_nextPrintChar_33 = io_dbg_cal[15 : 12];
+  assign _zz_nextPrintChar_35 = io_dbg_cal[11 : 8];
+  assign _zz_nextPrintChar_37 = io_dbg_cal[7 : 4];
+  assign _zz_nextPrintChar_39 = io_dbg_cal[3 : 0];
+  assign _zz_nextPrintChar_41 = _zz_nextPrintChar_42;
   UartTx uart (
     .io_write_valid   (txStream_valid       ), //i
     .io_write_ready   (uart_io_write_ready  ), //o
@@ -751,6 +836,240 @@ module Ddr3MemtestEngine (
   end
 
   always @(*) begin
+    case(_zz_nextPrintChar_25)
+      4'b0000 : _zz_nextPrintChar_24 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_24 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_24 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_24 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_24 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_24 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_24 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_24 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_24 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_24 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_24 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_24 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_24 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_24 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_24 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_24 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_27)
+      4'b0000 : _zz_nextPrintChar_26 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_26 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_26 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_26 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_26 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_26 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_26 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_26 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_26 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_26 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_26 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_26 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_26 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_26 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_26 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_26 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_29)
+      4'b0000 : _zz_nextPrintChar_28 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_28 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_28 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_28 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_28 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_28 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_28 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_28 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_28 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_28 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_28 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_28 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_28 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_28 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_28 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_28 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_31)
+      4'b0000 : _zz_nextPrintChar_30 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_30 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_30 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_30 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_30 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_30 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_30 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_30 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_30 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_30 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_30 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_30 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_30 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_30 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_30 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_30 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_33)
+      4'b0000 : _zz_nextPrintChar_32 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_32 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_32 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_32 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_32 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_32 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_32 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_32 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_32 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_32 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_32 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_32 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_32 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_32 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_32 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_32 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_35)
+      4'b0000 : _zz_nextPrintChar_34 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_34 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_34 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_34 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_34 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_34 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_34 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_34 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_34 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_34 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_34 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_34 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_34 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_34 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_34 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_34 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_37)
+      4'b0000 : _zz_nextPrintChar_36 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_36 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_36 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_36 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_36 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_36 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_36 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_36 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_36 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_36 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_36 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_36 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_36 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_36 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_36 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_36 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_39)
+      4'b0000 : _zz_nextPrintChar_38 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_38 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_38 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_38 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_38 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_38 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_38 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_38 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_38 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_38 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_38 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_38 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_38 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_38 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_38 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_38 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_41)
+      4'b0000 : _zz_nextPrintChar_40 = hexAsciiRom_0;
+      4'b0001 : _zz_nextPrintChar_40 = hexAsciiRom_1;
+      4'b0010 : _zz_nextPrintChar_40 = hexAsciiRom_2;
+      4'b0011 : _zz_nextPrintChar_40 = hexAsciiRom_3;
+      4'b0100 : _zz_nextPrintChar_40 = hexAsciiRom_4;
+      4'b0101 : _zz_nextPrintChar_40 = hexAsciiRom_5;
+      4'b0110 : _zz_nextPrintChar_40 = hexAsciiRom_6;
+      4'b0111 : _zz_nextPrintChar_40 = hexAsciiRom_7;
+      4'b1000 : _zz_nextPrintChar_40 = hexAsciiRom_8;
+      4'b1001 : _zz_nextPrintChar_40 = hexAsciiRom_9;
+      4'b1010 : _zz_nextPrintChar_40 = hexAsciiRom_10;
+      4'b1011 : _zz_nextPrintChar_40 = hexAsciiRom_11;
+      4'b1100 : _zz_nextPrintChar_40 = hexAsciiRom_12;
+      4'b1101 : _zz_nextPrintChar_40 = hexAsciiRom_13;
+      4'b1110 : _zz_nextPrintChar_40 = hexAsciiRom_14;
+      default : _zz_nextPrintChar_40 = hexAsciiRom_15;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_nextPrintChar_43)
+      6'b000000 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_0;
+      6'b000001 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_1;
+      6'b000010 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_2;
+      6'b000011 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_3;
+      6'b000100 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_4;
+      6'b000101 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_5;
+      6'b000110 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_6;
+      6'b000111 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_7;
+      6'b001000 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_8;
+      6'b001001 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_9;
+      6'b001010 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_10;
+      6'b001011 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_11;
+      6'b001100 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_12;
+      6'b001101 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_13;
+      6'b001110 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_14;
+      6'b001111 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_15;
+      6'b010000 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_16;
+      6'b010001 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_17;
+      6'b010010 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_18;
+      6'b010011 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_19;
+      6'b010100 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_20;
+      6'b010101 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_21;
+      6'b010110 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_22;
+      6'b010111 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_23;
+      6'b011000 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_24;
+      6'b011001 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_25;
+      6'b011010 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_26;
+      6'b011011 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_27;
+      6'b011100 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_28;
+      6'b011101 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_29;
+      6'b011110 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_30;
+      6'b011111 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_31;
+      6'b100000 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_32;
+      6'b100001 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_33;
+      6'b100010 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_34;
+      6'b100011 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_35;
+      6'b100100 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_36;
+      6'b100101 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_37;
+      6'b100110 : _zz_nextPrintChar_42 = fsm_wsweepNibbles_38;
+      default : _zz_nextPrintChar_42 = fsm_wsweepNibbles_39;
+    endcase
+  end
+
+  always @(*) begin
     case(singleIdx)
       1'b0 : begin
         _zz_io_axi_w_payload_data_1 = singlePat128[63 : 0];
@@ -782,177 +1101,177 @@ module Ddr3MemtestEngine (
   always @(*) begin
     case(_zz_nextPrintChar)
       6'b000000 : begin
-        _zz_nextPrintChar_24 = passPrefix_0;
+        _zz_nextPrintChar_45 = passPrefix_0;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000001 : begin
-        _zz_nextPrintChar_24 = passPrefix_1;
+        _zz_nextPrintChar_45 = passPrefix_1;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000010 : begin
-        _zz_nextPrintChar_24 = passPrefix_2;
+        _zz_nextPrintChar_45 = passPrefix_2;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000011 : begin
-        _zz_nextPrintChar_24 = passPrefix_3;
+        _zz_nextPrintChar_45 = passPrefix_3;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000100 : begin
-        _zz_nextPrintChar_24 = passPrefix_4;
+        _zz_nextPrintChar_45 = passPrefix_4;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000101 : begin
-        _zz_nextPrintChar_24 = passPrefix_5;
+        _zz_nextPrintChar_45 = passPrefix_5;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000110 : begin
-        _zz_nextPrintChar_24 = passPrefix_6;
+        _zz_nextPrintChar_45 = passPrefix_6;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b000111 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = passCount[15 : 12];
         _zz_nextUseNib = 1'b1;
       end
       6'b001000 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = passCount[11 : 8];
         _zz_nextUseNib = 1'b1;
       end
       6'b001001 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = passCount[7 : 4];
         _zz_nextUseNib = 1'b1;
       end
       6'b001010 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = passCount[3 : 0];
         _zz_nextUseNib = 1'b1;
       end
       6'b001011 : begin
-        _zz_nextPrintChar_24 = 8'h20;
+        _zz_nextPrintChar_45 = 8'h20;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b001100 : begin
-        _zz_nextPrintChar_24 = 8'h57;
+        _zz_nextPrintChar_45 = 8'h57;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b001101 : begin
-        _zz_nextPrintChar_24 = 8'h3d;
+        _zz_nextPrintChar_45 = 8'h3d;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b001110 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[31 : 28];
         _zz_nextUseNib = 1'b1;
       end
       6'b001111 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[27 : 24];
         _zz_nextUseNib = 1'b1;
       end
       6'b010000 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[23 : 20];
         _zz_nextUseNib = 1'b1;
       end
       6'b010001 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[19 : 16];
         _zz_nextUseNib = 1'b1;
       end
       6'b010010 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[15 : 12];
         _zz_nextUseNib = 1'b1;
       end
       6'b010011 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[11 : 8];
         _zz_nextUseNib = 1'b1;
       end
       6'b010100 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[7 : 4];
         _zz_nextUseNib = 1'b1;
       end
       6'b010101 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = wrCycleCnt[3 : 0];
         _zz_nextUseNib = 1'b1;
       end
       6'b010110 : begin
-        _zz_nextPrintChar_24 = 8'h20;
+        _zz_nextPrintChar_45 = 8'h20;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b010111 : begin
-        _zz_nextPrintChar_24 = 8'h52;
+        _zz_nextPrintChar_45 = 8'h52;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b011000 : begin
-        _zz_nextPrintChar_24 = 8'h3d;
+        _zz_nextPrintChar_45 = 8'h3d;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       6'b011001 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[31 : 28];
         _zz_nextUseNib = 1'b1;
       end
       6'b011010 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[27 : 24];
         _zz_nextUseNib = 1'b1;
       end
       6'b011011 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[23 : 20];
         _zz_nextUseNib = 1'b1;
       end
       6'b011100 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[19 : 16];
         _zz_nextUseNib = 1'b1;
       end
       6'b011101 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[15 : 12];
         _zz_nextUseNib = 1'b1;
       end
       6'b011110 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[11 : 8];
         _zz_nextUseNib = 1'b1;
       end
       6'b011111 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[7 : 4];
         _zz_nextUseNib = 1'b1;
       end
       6'b100000 : begin
-        _zz_nextPrintChar_24 = 8'h0;
+        _zz_nextPrintChar_45 = 8'h0;
         _zz_nextPrintNib = rdCycleCnt[3 : 0];
         _zz_nextUseNib = 1'b1;
       end
       6'b100001 : begin
-        _zz_nextPrintChar_24 = 8'h0d;
+        _zz_nextPrintChar_45 = 8'h0d;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
       default : begin
-        _zz_nextPrintChar_24 = 8'h0a;
+        _zz_nextPrintChar_45 = 8'h0a;
         _zz_nextPrintNib = 4'b0000;
         _zz_nextUseNib = 1'b0;
       end
@@ -962,382 +1281,382 @@ module Ddr3MemtestEngine (
   always @(*) begin
     case(_zz_nextPrintChar_1)
       7'b0000000 : begin
-        _zz_nextPrintChar_25 = failPrefix_0;
+        _zz_nextPrintChar_46 = failPrefix_0;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000001 : begin
-        _zz_nextPrintChar_25 = failPrefix_1;
+        _zz_nextPrintChar_46 = failPrefix_1;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000010 : begin
-        _zz_nextPrintChar_25 = failPrefix_2;
+        _zz_nextPrintChar_46 = failPrefix_2;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000011 : begin
-        _zz_nextPrintChar_25 = failPrefix_3;
+        _zz_nextPrintChar_46 = failPrefix_3;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000100 : begin
-        _zz_nextPrintChar_25 = failPrefix_4;
+        _zz_nextPrintChar_46 = failPrefix_4;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000101 : begin
-        _zz_nextPrintChar_25 = failPrefix_5;
+        _zz_nextPrintChar_46 = failPrefix_5;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000110 : begin
-        _zz_nextPrintChar_25 = failPrefix_6;
+        _zz_nextPrintChar_46 = failPrefix_6;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0000111 : begin
-        _zz_nextPrintChar_25 = failPrefix_7;
+        _zz_nextPrintChar_46 = failPrefix_7;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0001000 : begin
-        _zz_nextPrintChar_25 = failPrefix_8;
+        _zz_nextPrintChar_46 = failPrefix_8;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0001001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[31 : 28];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0001010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[27 : 24];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0001011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[23 : 20];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0001100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[19 : 16];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0001101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[15 : 12];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0001110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[11 : 8];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0001111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[7 : 4];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0010000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errAddr[3 : 0];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0010001 : begin
-        _zz_nextPrintChar_25 = 8'h20;
+        _zz_nextPrintChar_46 = 8'h20;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0010010 : begin
-        _zz_nextPrintChar_25 = 8'h45;
+        _zz_nextPrintChar_46 = 8'h45;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0010011 : begin
-        _zz_nextPrintChar_25 = 8'h3d;
+        _zz_nextPrintChar_46 = 8'h3d;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0010100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[63 : 60];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0010101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[59 : 56];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0010110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[55 : 52];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0010111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[51 : 48];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[47 : 44];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[43 : 40];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[39 : 36];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[35 : 32];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[31 : 28];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[27 : 24];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[23 : 20];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0011111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[19 : 16];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0100000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[15 : 12];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0100001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[11 : 8];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0100010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[7 : 4];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0100011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errExpected[3 : 0];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0100100 : begin
-        _zz_nextPrintChar_25 = 8'h20;
+        _zz_nextPrintChar_46 = 8'h20;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0100101 : begin
-        _zz_nextPrintChar_25 = 8'h47;
+        _zz_nextPrintChar_46 = 8'h47;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0100110 : begin
-        _zz_nextPrintChar_25 = 8'h3d;
+        _zz_nextPrintChar_46 = 8'h3d;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0100111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[63 : 60];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[59 : 56];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[55 : 52];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[51 : 48];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[47 : 44];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[43 : 40];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[39 : 36];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[35 : 32];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0101111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[31 : 28];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[27 : 24];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[23 : 20];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[19 : 16];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[15 : 12];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[11 : 8];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[7 : 4];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual[3 : 0];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0110111 : begin
-        _zz_nextPrintChar_25 = 8'h20;
+        _zz_nextPrintChar_46 = 8'h20;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0111000 : begin
-        _zz_nextPrintChar_25 = 8'h48;
+        _zz_nextPrintChar_46 = 8'h48;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0111001 : begin
-        _zz_nextPrintChar_25 = 8'h3d;
+        _zz_nextPrintChar_46 = 8'h3d;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       7'b0111010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[63 : 60];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0111011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[59 : 56];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0111100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[55 : 52];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0111101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[51 : 48];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0111110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[47 : 44];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b0111111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[43 : 40];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[39 : 36];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[35 : 32];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000010 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[31 : 28];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000011 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[27 : 24];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000100 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[23 : 20];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000101 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[19 : 16];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000110 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[15 : 12];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1000111 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[11 : 8];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1001000 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[7 : 4];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1001001 : begin
-        _zz_nextPrintChar_25 = 8'h0;
+        _zz_nextPrintChar_46 = 8'h0;
         _zz_nextPrintNib_1 = errActual1[3 : 0];
         _zz_nextUseNib_1 = 1'b1;
       end
       7'b1001010 : begin
-        _zz_nextPrintChar_25 = 8'h0d;
+        _zz_nextPrintChar_46 = 8'h0d;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
       default : begin
-        _zz_nextPrintChar_25 = 8'h0a;
+        _zz_nextPrintChar_46 = 8'h0a;
         _zz_nextPrintNib_1 = 4'b0000;
         _zz_nextUseNib_1 = 1'b0;
       end
@@ -1352,6 +1671,7 @@ module Ddr3MemtestEngine (
       fsm_sWaitCalib : fsm_stateReg_string = "sWaitCalib    ";
       fsm_sPrintCalib : fsm_stateReg_string = "sPrintCalib   ";
       fsm_sPrintBanner : fsm_stateReg_string = "sPrintBanner  ";
+      fsm_sPrintSweep : fsm_stateReg_string = "sPrintSweep   ";
       fsm_sSingleWriteAW : fsm_stateReg_string = "sSingleWriteAW";
       fsm_sSingleWriteW : fsm_stateReg_string = "sSingleWriteW ";
       fsm_sSingleWriteB : fsm_stateReg_string = "sSingleWriteB ";
@@ -1380,6 +1700,7 @@ module Ddr3MemtestEngine (
       fsm_sWaitCalib : fsm_stateNext_string = "sWaitCalib    ";
       fsm_sPrintCalib : fsm_stateNext_string = "sPrintCalib   ";
       fsm_sPrintBanner : fsm_stateNext_string = "sPrintBanner  ";
+      fsm_sPrintSweep : fsm_stateNext_string = "sPrintSweep   ";
       fsm_sSingleWriteAW : fsm_stateNext_string = "sSingleWriteAW";
       fsm_sSingleWriteW : fsm_stateNext_string = "sSingleWriteW ";
       fsm_sSingleWriteB : fsm_stateNext_string = "sSingleWriteB ";
@@ -1652,9 +1973,91 @@ module Ddr3MemtestEngine (
             7'h21 : begin
               nextPrintValid = 1'b1;
             end
+            7'h22 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h23 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h24 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h25 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h26 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h27 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h28 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h29 : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h2a : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h2b : begin
+              nextPrintValid = 1'b1;
+            end
+            7'h2c : begin
+              nextPrintValid = 1'b1;
+            end
             default : begin
             end
           endcase
+        end
+      end
+      fsm_sPrintSweep : begin
+        if(canPrint) begin
+          if(when_Ddr3MemtestEngine_l374) begin
+            case(fsm_msgIndex)
+              7'h0 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h01 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h02 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h03 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h04 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h05 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h06 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h07 : begin
+                nextPrintValid = 1'b1;
+              end
+              7'h08 : begin
+                nextPrintValid = 1'b1;
+              end
+              default : begin
+              end
+            endcase
+          end else begin
+            if(when_Ddr3MemtestEngine_l386) begin
+              nextPrintValid = 1'b1;
+            end else begin
+              if(when_Ddr3MemtestEngine_l390) begin
+                nextPrintValid = 1'b1;
+              end else begin
+                if(when_Ddr3MemtestEngine_l392) begin
+                  nextPrintValid = 1'b1;
+                end
+              end
+            end
+          end
         end
       end
       fsm_sSingleWriteAW : begin
@@ -1689,14 +2092,14 @@ module Ddr3MemtestEngine (
       end
       fsm_sReportPass : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l612) begin
+          if(when_Ddr3MemtestEngine_l661) begin
             nextPrintValid = 1'b1;
           end
         end
       end
       fsm_sReportFail : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l657) begin
+          if(when_Ddr3MemtestEngine_l706) begin
             nextPrintValid = 1'b1;
           end
         end
@@ -1934,14 +2337,96 @@ module Ddr3MemtestEngine (
               nextPrintChar = _zz_nextPrintChar_22;
             end
             7'h20 : begin
-              nextPrintChar = 8'h0d;
+              nextPrintChar = 8'h20;
             end
             7'h21 : begin
+              nextPrintChar = 8'h44;
+            end
+            7'h22 : begin
+              nextPrintChar = 8'h3d;
+            end
+            7'h23 : begin
+              nextPrintChar = _zz_nextPrintChar_24;
+            end
+            7'h24 : begin
+              nextPrintChar = _zz_nextPrintChar_26;
+            end
+            7'h25 : begin
+              nextPrintChar = _zz_nextPrintChar_28;
+            end
+            7'h26 : begin
+              nextPrintChar = _zz_nextPrintChar_30;
+            end
+            7'h27 : begin
+              nextPrintChar = _zz_nextPrintChar_32;
+            end
+            7'h28 : begin
+              nextPrintChar = _zz_nextPrintChar_34;
+            end
+            7'h29 : begin
+              nextPrintChar = _zz_nextPrintChar_36;
+            end
+            7'h2a : begin
+              nextPrintChar = _zz_nextPrintChar_38;
+            end
+            7'h2b : begin
+              nextPrintChar = 8'h0d;
+            end
+            7'h2c : begin
               nextPrintChar = 8'h0a;
             end
             default : begin
             end
           endcase
+        end
+      end
+      fsm_sPrintSweep : begin
+        if(canPrint) begin
+          if(when_Ddr3MemtestEngine_l374) begin
+            case(fsm_msgIndex)
+              7'h0 : begin
+                nextPrintChar = 8'h5b;
+              end
+              7'h01 : begin
+                nextPrintChar = 8'h57;
+              end
+              7'h02 : begin
+                nextPrintChar = 8'h30;
+              end
+              7'h03 : begin
+                nextPrintChar = 8'h30;
+              end
+              7'h04 : begin
+                nextPrintChar = 8'h2d;
+              end
+              7'h05 : begin
+                nextPrintChar = 8'h33;
+              end
+              7'h06 : begin
+                nextPrintChar = 8'h39;
+              end
+              7'h07 : begin
+                nextPrintChar = 8'h5d;
+              end
+              7'h08 : begin
+                nextPrintChar = 8'h20;
+              end
+              default : begin
+              end
+            endcase
+          end else begin
+            if(when_Ddr3MemtestEngine_l386) begin
+              nextPrintChar = _zz_nextPrintChar_40;
+            end else begin
+              if(when_Ddr3MemtestEngine_l390) begin
+                nextPrintChar = 8'h0d;
+              end else begin
+                if(when_Ddr3MemtestEngine_l392) begin
+                  nextPrintChar = 8'h0a;
+                end
+              end
+            end
+          end
         end
       end
       fsm_sSingleWriteAW : begin
@@ -1976,15 +2461,15 @@ module Ddr3MemtestEngine (
       end
       fsm_sReportPass : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l612) begin
-            nextPrintChar = _zz_nextPrintChar_24;
+          if(when_Ddr3MemtestEngine_l661) begin
+            nextPrintChar = _zz_nextPrintChar_45;
           end
         end
       end
       fsm_sReportFail : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l657) begin
-            nextPrintChar = _zz_nextPrintChar_25;
+          if(when_Ddr3MemtestEngine_l706) begin
+            nextPrintChar = _zz_nextPrintChar_46;
           end
         end
       end
@@ -2006,6 +2491,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
@@ -2038,14 +2525,14 @@ module Ddr3MemtestEngine (
       end
       fsm_sReportPass : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l612) begin
+          if(when_Ddr3MemtestEngine_l661) begin
             nextUseNib = _zz_nextUseNib;
           end
         end
       end
       fsm_sReportFail : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l657) begin
+          if(when_Ddr3MemtestEngine_l706) begin
             nextUseNib = _zz_nextUseNib_1;
           end
         end
@@ -2068,6 +2555,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
@@ -2100,14 +2589,14 @@ module Ddr3MemtestEngine (
       end
       fsm_sReportPass : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l612) begin
+          if(when_Ddr3MemtestEngine_l661) begin
             nextPrintNib = _zz_nextPrintNib;
           end
         end
       end
       fsm_sReportFail : begin
         if(canPrint) begin
-          if(when_Ddr3MemtestEngine_l657) begin
+          if(when_Ddr3MemtestEngine_l706) begin
             nextPrintNib = _zz_nextPrintNib_1;
           end
         end
@@ -2125,7 +2614,7 @@ module Ddr3MemtestEngine (
   assign canPrint = ((! printValid) && (! stageValid));
   assign io_test_error = errorReg;
   assign io_test_pass = passReg;
-  assign when_Ddr3MemtestEngine_l103 = (hbCounter == 25'h0);
+  assign when_Ddr3MemtestEngine_l105 = (hbCounter == 25'h0);
   assign io_heartbeat = hbReg;
   always @(*) begin
     io_axi_aw_valid = 1'b0;
@@ -2137,6 +2626,8 @@ module Ddr3MemtestEngine (
       fsm_sPrintCalib : begin
       end
       fsm_sPrintBanner : begin
+      end
+      fsm_sPrintSweep : begin
       end
       fsm_sSingleWriteAW : begin
         io_axi_aw_valid = 1'b1;
@@ -2193,6 +2684,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
         io_axi_aw_payload_addr = 32'h0;
       end
@@ -2247,6 +2740,8 @@ module Ddr3MemtestEngine (
       fsm_sPrintCalib : begin
       end
       fsm_sPrintBanner : begin
+      end
+      fsm_sPrintSweep : begin
       end
       fsm_sSingleWriteAW : begin
       end
@@ -2311,6 +2806,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
@@ -2365,6 +2862,8 @@ module Ddr3MemtestEngine (
       fsm_sPrintCalib : begin
       end
       fsm_sPrintBanner : begin
+      end
+      fsm_sPrintSweep : begin
       end
       fsm_sSingleWriteAW : begin
       end
@@ -2421,6 +2920,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
@@ -2476,10 +2977,12 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
-        io_axi_w_payload_last = when_Ddr3MemtestEngine_l369;
+        io_axi_w_payload_last = when_Ddr3MemtestEngine_l418;
       end
       fsm_sSingleWriteB : begin
       end
@@ -2531,6 +3034,8 @@ module Ddr3MemtestEngine (
       fsm_sPrintCalib : begin
       end
       fsm_sPrintBanner : begin
+      end
+      fsm_sPrintSweep : begin
       end
       fsm_sSingleWriteAW : begin
       end
@@ -2587,6 +3092,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
@@ -2641,6 +3148,8 @@ module Ddr3MemtestEngine (
       fsm_sPrintCalib : begin
       end
       fsm_sPrintBanner : begin
+      end
+      fsm_sPrintSweep : begin
       end
       fsm_sSingleWriteAW : begin
       end
@@ -2702,6 +3211,8 @@ module Ddr3MemtestEngine (
       fsm_sPrintCalib : begin
       end
       fsm_sPrintBanner : begin
+      end
+      fsm_sPrintSweep : begin
       end
       fsm_sSingleWriteAW : begin
       end
@@ -2781,6 +3292,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPrintBanner : begin
       end
+      fsm_sPrintSweep : begin
+      end
       fsm_sSingleWriteAW : begin
       end
       fsm_sSingleWriteW : begin
@@ -2825,6 +3338,46 @@ module Ddr3MemtestEngine (
 
   assign fsm_wantKill = 1'b0;
   assign io_test_busy = (((! (fsm_stateReg == fsm_sBootBanner)) && (! (fsm_stateReg == fsm_sWaitCalib))) && (! (fsm_stateReg == fsm_sLoopDelay)));
+  assign fsm_wsweepNibbles_0 = io_dbg_wsweep[3 : 0];
+  assign fsm_wsweepNibbles_1 = io_dbg_wsweep[7 : 4];
+  assign fsm_wsweepNibbles_2 = io_dbg_wsweep[11 : 8];
+  assign fsm_wsweepNibbles_3 = io_dbg_wsweep[15 : 12];
+  assign fsm_wsweepNibbles_4 = io_dbg_wsweep[19 : 16];
+  assign fsm_wsweepNibbles_5 = io_dbg_wsweep[23 : 20];
+  assign fsm_wsweepNibbles_6 = io_dbg_wsweep[27 : 24];
+  assign fsm_wsweepNibbles_7 = io_dbg_wsweep[31 : 28];
+  assign fsm_wsweepNibbles_8 = io_dbg_wsweep[35 : 32];
+  assign fsm_wsweepNibbles_9 = io_dbg_wsweep[39 : 36];
+  assign fsm_wsweepNibbles_10 = io_dbg_wsweep[43 : 40];
+  assign fsm_wsweepNibbles_11 = io_dbg_wsweep[47 : 44];
+  assign fsm_wsweepNibbles_12 = io_dbg_wsweep[51 : 48];
+  assign fsm_wsweepNibbles_13 = io_dbg_wsweep[55 : 52];
+  assign fsm_wsweepNibbles_14 = io_dbg_wsweep[59 : 56];
+  assign fsm_wsweepNibbles_15 = io_dbg_wsweep[63 : 60];
+  assign fsm_wsweepNibbles_16 = io_dbg_wsweep[67 : 64];
+  assign fsm_wsweepNibbles_17 = io_dbg_wsweep[71 : 68];
+  assign fsm_wsweepNibbles_18 = io_dbg_wsweep[75 : 72];
+  assign fsm_wsweepNibbles_19 = io_dbg_wsweep[79 : 76];
+  assign fsm_wsweepNibbles_20 = io_dbg_wsweep[83 : 80];
+  assign fsm_wsweepNibbles_21 = io_dbg_wsweep[87 : 84];
+  assign fsm_wsweepNibbles_22 = io_dbg_wsweep[91 : 88];
+  assign fsm_wsweepNibbles_23 = io_dbg_wsweep[95 : 92];
+  assign fsm_wsweepNibbles_24 = io_dbg_wsweep[99 : 96];
+  assign fsm_wsweepNibbles_25 = io_dbg_wsweep[103 : 100];
+  assign fsm_wsweepNibbles_26 = io_dbg_wsweep[107 : 104];
+  assign fsm_wsweepNibbles_27 = io_dbg_wsweep[111 : 108];
+  assign fsm_wsweepNibbles_28 = io_dbg_wsweep[115 : 112];
+  assign fsm_wsweepNibbles_29 = io_dbg_wsweep[119 : 116];
+  assign fsm_wsweepNibbles_30 = io_dbg_wsweep[123 : 120];
+  assign fsm_wsweepNibbles_31 = io_dbg_wsweep[127 : 124];
+  assign fsm_wsweepNibbles_32 = io_dbg_wsweep[131 : 128];
+  assign fsm_wsweepNibbles_33 = io_dbg_wsweep[135 : 132];
+  assign fsm_wsweepNibbles_34 = io_dbg_wsweep[139 : 136];
+  assign fsm_wsweepNibbles_35 = io_dbg_wsweep[143 : 140];
+  assign fsm_wsweepNibbles_36 = io_dbg_wsweep[147 : 144];
+  assign fsm_wsweepNibbles_37 = io_dbg_wsweep[151 : 148];
+  assign fsm_wsweepNibbles_38 = io_dbg_wsweep[155 : 152];
+  assign fsm_wsweepNibbles_39 = io_dbg_wsweep[159 : 156];
   always @(*) begin
     fsm_stateNext = fsm_stateReg;
     case(fsm_stateReg)
@@ -2878,10 +3431,10 @@ module Ddr3MemtestEngine (
         end
       end
       fsm_sWaitCalib : begin
-        if(when_Ddr3MemtestEngine_l266) begin
+        if(when_Ddr3MemtestEngine_l269) begin
           fsm_stateNext = fsm_sPrintBanner;
         end else begin
-          if(when_Ddr3MemtestEngine_l271) begin
+          if(when_Ddr3MemtestEngine_l274) begin
             fsm_stateNext = fsm_sPrintCalib;
           end
         end
@@ -2996,10 +3549,45 @@ module Ddr3MemtestEngine (
             end
             7'h21 : begin
             end
+            7'h22 : begin
+            end
+            7'h23 : begin
+            end
+            7'h24 : begin
+            end
+            7'h25 : begin
+            end
+            7'h26 : begin
+            end
+            7'h27 : begin
+            end
+            7'h28 : begin
+            end
+            7'h29 : begin
+            end
+            7'h2a : begin
+            end
+            7'h2b : begin
+            end
+            7'h2c : begin
+            end
             default : begin
-              fsm_stateNext = fsm_sSingleWriteAW;
+              fsm_stateNext = fsm_sPrintSweep;
             end
           endcase
+        end
+      end
+      fsm_sPrintSweep : begin
+        if(canPrint) begin
+          if(!when_Ddr3MemtestEngine_l374) begin
+            if(!when_Ddr3MemtestEngine_l386) begin
+              if(!when_Ddr3MemtestEngine_l390) begin
+                if(!when_Ddr3MemtestEngine_l392) begin
+                  fsm_stateNext = fsm_sSingleWriteAW;
+                end
+              end
+            end
+          end
         end
       end
       fsm_sSingleWriteAW : begin
@@ -3009,7 +3597,7 @@ module Ddr3MemtestEngine (
       end
       fsm_sSingleWriteW : begin
         if(io_axi_w_ready) begin
-          if(when_Ddr3MemtestEngine_l369) begin
+          if(when_Ddr3MemtestEngine_l418) begin
             fsm_stateNext = fsm_sSingleWriteB;
           end
         end
@@ -3026,8 +3614,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sSingleReadR : begin
         if(io_axi_r_valid) begin
-          if(when_Ddr3MemtestEngine_l421) begin
-            if(when_Ddr3MemtestEngine_l422) begin
+          if(when_Ddr3MemtestEngine_l470) begin
+            if(when_Ddr3MemtestEngine_l471) begin
               fsm_stateNext = fsm_sReportFail;
             end else begin
               fsm_stateNext = fsm_sPatchWriteAW;
@@ -3057,8 +3645,8 @@ module Ddr3MemtestEngine (
       end
       fsm_sPatchReadR : begin
         if(io_axi_r_valid) begin
-          if(when_Ddr3MemtestEngine_l421_1) begin
-            if(when_Ddr3MemtestEngine_l422_1) begin
+          if(when_Ddr3MemtestEngine_l470_1) begin
+            if(when_Ddr3MemtestEngine_l471_1) begin
               fsm_stateNext = fsm_sReportFail;
             end else begin
               fsm_stateNext = fsm_sBulkWriteAW;
@@ -3073,14 +3661,14 @@ module Ddr3MemtestEngine (
       end
       fsm_sBulkWriteW : begin
         if(io_axi_w_ready) begin
-          if(when_Ddr3MemtestEngine_l514) begin
+          if(when_Ddr3MemtestEngine_l563) begin
             fsm_stateNext = fsm_sBulkWriteB;
           end
         end
       end
       fsm_sBulkWriteB : begin
         if(io_axi_b_valid) begin
-          if(when_Ddr3MemtestEngine_l525) begin
+          if(when_Ddr3MemtestEngine_l574) begin
             fsm_stateNext = fsm_sBulkReadAR;
           end else begin
             fsm_stateNext = fsm_sBulkWriteAW;
@@ -3094,11 +3682,11 @@ module Ddr3MemtestEngine (
       end
       fsm_sBulkReadR : begin
         if(io_axi_r_valid) begin
-          if(when_Ddr3MemtestEngine_l567) begin
+          if(when_Ddr3MemtestEngine_l616) begin
             fsm_stateNext = fsm_sReportFail;
           end else begin
-            if(when_Ddr3MemtestEngine_l571) begin
-              if(when_Ddr3MemtestEngine_l572) begin
+            if(when_Ddr3MemtestEngine_l620) begin
+              if(when_Ddr3MemtestEngine_l621) begin
                 fsm_stateNext = fsm_sReportPass;
               end else begin
                 fsm_stateNext = fsm_sBulkReadAR;
@@ -3109,7 +3697,7 @@ module Ddr3MemtestEngine (
       end
       fsm_sReportPass : begin
         if(canPrint) begin
-          if(!when_Ddr3MemtestEngine_l612) begin
+          if(!when_Ddr3MemtestEngine_l661) begin
             fsm_stateNext = fsm_sLoopDelay;
           end
         end
@@ -3117,7 +3705,7 @@ module Ddr3MemtestEngine (
       fsm_sReportFail : begin
       end
       fsm_sLoopDelay : begin
-        if(when_Ddr3MemtestEngine_l670) begin
+        if(when_Ddr3MemtestEngine_l719) begin
           fsm_stateNext = fsm_sBulkWriteAW;
         end
       end
@@ -3132,36 +3720,40 @@ module Ddr3MemtestEngine (
     end
   end
 
-  assign when_Ddr3MemtestEngine_l266 = (((io_pll_lock && io_init_done) && io_write_level_done) && io_read_calib_done);
-  assign when_Ddr3MemtestEngine_l271 = (fsm_delayCounter == 28'h2435b6e);
-  assign when_Ddr3MemtestEngine_l369 = (singleIdx == 1'b1);
+  assign when_Ddr3MemtestEngine_l269 = (((io_pll_lock && io_init_done) && io_write_level_done) && io_read_calib_done);
+  assign when_Ddr3MemtestEngine_l274 = (fsm_delayCounter == 28'h2435b6e);
+  assign when_Ddr3MemtestEngine_l374 = (fsm_msgIndex < 7'h09);
+  assign when_Ddr3MemtestEngine_l386 = (fsm_msgIndex < 7'h31);
+  assign when_Ddr3MemtestEngine_l390 = (fsm_msgIndex == 7'h31);
+  assign when_Ddr3MemtestEngine_l392 = (fsm_msgIndex == 7'h32);
+  assign when_Ddr3MemtestEngine_l418 = (singleIdx == 1'b1);
   assign _zz_errExpected = _zz__zz_errExpected;
-  assign _zz_when_Ddr3MemtestEngine_l415 = (io_axi_r_payload_data != _zz_errExpected);
-  assign when_Ddr3MemtestEngine_l421 = (singleIdx == 1'b1);
-  assign when_Ddr3MemtestEngine_l412 = (errorReg && (singleIdx == 1'b1));
-  assign when_Ddr3MemtestEngine_l415 = ((! errorReg) && _zz_when_Ddr3MemtestEngine_l415);
-  assign when_Ddr3MemtestEngine_l422 = (errorReg || _zz_when_Ddr3MemtestEngine_l415);
+  assign _zz_when_Ddr3MemtestEngine_l464 = (io_axi_r_payload_data != _zz_errExpected);
+  assign when_Ddr3MemtestEngine_l470 = (singleIdx == 1'b1);
+  assign when_Ddr3MemtestEngine_l461 = (errorReg && (singleIdx == 1'b1));
+  assign when_Ddr3MemtestEngine_l464 = ((! errorReg) && _zz_when_Ddr3MemtestEngine_l464);
+  assign when_Ddr3MemtestEngine_l471 = (errorReg || _zz_when_Ddr3MemtestEngine_l464);
   assign _zz_errExpected_1 = _zz__zz_errExpected_1;
-  assign _zz_when_Ddr3MemtestEngine_l415_1 = (io_axi_r_payload_data != _zz_errExpected_1);
-  assign when_Ddr3MemtestEngine_l421_1 = (singleIdx == 1'b1);
-  assign when_Ddr3MemtestEngine_l412_1 = (errorReg && (singleIdx == 1'b1));
-  assign when_Ddr3MemtestEngine_l415_1 = ((! errorReg) && _zz_when_Ddr3MemtestEngine_l415_1);
-  assign when_Ddr3MemtestEngine_l422_1 = (errorReg || _zz_when_Ddr3MemtestEngine_l415_1);
+  assign _zz_when_Ddr3MemtestEngine_l464_1 = (io_axi_r_payload_data != _zz_errExpected_1);
+  assign when_Ddr3MemtestEngine_l470_1 = (singleIdx == 1'b1);
+  assign when_Ddr3MemtestEngine_l461_1 = (errorReg && (singleIdx == 1'b1));
+  assign when_Ddr3MemtestEngine_l464_1 = ((! errorReg) && _zz_when_Ddr3MemtestEngine_l464_1);
+  assign when_Ddr3MemtestEngine_l471_1 = (errorReg || _zz_when_Ddr3MemtestEngine_l464_1);
   assign _zz_io_axi_w_payload_data = {{(beatBlockAddr ^ 32'h12345678),_zz__zz_io_axi_w_payload_data},{(beatBlockAddr ^ 32'h5aa55aa5),_zz__zz_io_axi_w_payload_data_1}};
-  assign when_Ddr3MemtestEngine_l514 = (beatIdx == 8'h7f);
-  assign when_Ddr3MemtestEngine_l525 = (11'h400 <= _zz_when_Ddr3MemtestEngine_l525);
+  assign when_Ddr3MemtestEngine_l563 = (beatIdx == 8'h7f);
+  assign when_Ddr3MemtestEngine_l574 = (11'h400 <= _zz_when_Ddr3MemtestEngine_l574);
   assign _zz_errExpected_2 = {{(beatBlockAddr ^ 32'h12345678),_zz__zz_errExpected_2},{(beatBlockAddr ^ 32'h5aa55aa5),_zz__zz_errExpected_2_1}};
   assign _zz_errExpected_3 = _zz__zz_errExpected_3;
-  assign _zz_when_Ddr3MemtestEngine_l554 = (io_axi_r_payload_data != _zz_errExpected_3);
-  assign when_Ddr3MemtestEngine_l554 = ((! errorReg) && _zz_when_Ddr3MemtestEngine_l554);
-  assign when_Ddr3MemtestEngine_l567 = (errorReg || _zz_when_Ddr3MemtestEngine_l554);
-  assign when_Ddr3MemtestEngine_l571 = (beatIdx == 8'h7f);
-  assign when_Ddr3MemtestEngine_l572 = (11'h400 <= _zz_when_Ddr3MemtestEngine_l572);
+  assign _zz_when_Ddr3MemtestEngine_l603 = (io_axi_r_payload_data != _zz_errExpected_3);
+  assign when_Ddr3MemtestEngine_l603 = ((! errorReg) && _zz_when_Ddr3MemtestEngine_l603);
+  assign when_Ddr3MemtestEngine_l616 = (errorReg || _zz_when_Ddr3MemtestEngine_l603);
+  assign when_Ddr3MemtestEngine_l620 = (beatIdx == 8'h7f);
+  assign when_Ddr3MemtestEngine_l621 = (11'h400 <= _zz_when_Ddr3MemtestEngine_l621);
   assign _zz_nextPrintChar = fsm_msgIndex[5:0];
-  assign when_Ddr3MemtestEngine_l612 = (fsm_msgIndex < 7'h23);
+  assign when_Ddr3MemtestEngine_l661 = (fsm_msgIndex < 7'h23);
   assign _zz_nextPrintChar_1 = fsm_msgIndex;
-  assign when_Ddr3MemtestEngine_l657 = (fsm_msgIndex < 7'h4c);
-  assign when_Ddr3MemtestEngine_l670 = (fsm_delayCounter == 28'h00b964f);
+  assign when_Ddr3MemtestEngine_l706 = (fsm_msgIndex < 7'h4c);
+  assign when_Ddr3MemtestEngine_l719 = (fsm_delayCounter == 28'h00b964f);
   always @(posedge clkoutd or posedge _zz_1) begin
     if(_zz_1) begin
       stageValid <= 1'b0;
@@ -3200,7 +3792,7 @@ module Ddr3MemtestEngine (
         printValid <= 1'b1;
       end
       hbCounter <= (hbCounter + 25'h0000001);
-      if(when_Ddr3MemtestEngine_l103) begin
+      if(when_Ddr3MemtestEngine_l105) begin
         hbReg <= (! hbReg);
       end
       fsm_stateReg <= fsm_stateNext;
@@ -3276,11 +3868,11 @@ module Ddr3MemtestEngine (
           end
         end
         fsm_sWaitCalib : begin
-          if(when_Ddr3MemtestEngine_l266) begin
+          if(when_Ddr3MemtestEngine_l269) begin
             fsm_msgIndex <= 7'h0;
           end else begin
             fsm_delayCounter <= (fsm_delayCounter + 28'h0000001);
-            if(when_Ddr3MemtestEngine_l271) begin
+            if(when_Ddr3MemtestEngine_l274) begin
               fsm_delayCounter <= 28'h0;
               fsm_msgIndex <= 7'h0;
             end
@@ -3445,10 +4037,94 @@ module Ddr3MemtestEngine (
               7'h21 : begin
                 fsm_msgIndex <= (fsm_msgIndex + 7'h01);
               end
+              7'h22 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h23 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h24 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h25 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h26 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h27 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h28 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h29 : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h2a : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h2b : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
+              7'h2c : begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end
               default : begin
                 fsm_msgIndex <= 7'h0;
               end
             endcase
+          end
+        end
+        fsm_sPrintSweep : begin
+          if(canPrint) begin
+            if(when_Ddr3MemtestEngine_l374) begin
+              case(fsm_msgIndex)
+                7'h0 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h01 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h02 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h03 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h04 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h05 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h06 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h07 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                7'h08 : begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end
+                default : begin
+                end
+              endcase
+            end else begin
+              if(when_Ddr3MemtestEngine_l386) begin
+                fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+              end else begin
+                if(when_Ddr3MemtestEngine_l390) begin
+                  fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                end else begin
+                  if(when_Ddr3MemtestEngine_l392) begin
+                    fsm_msgIndex <= (fsm_msgIndex + 7'h01);
+                  end else begin
+                    fsm_msgIndex <= 7'h0;
+                  end
+                end
+              end
+            end
           end
         end
         fsm_sSingleWriteAW : begin
@@ -3458,7 +4134,7 @@ module Ddr3MemtestEngine (
         end
         fsm_sSingleWriteW : begin
           if(io_axi_w_ready) begin
-            if(!when_Ddr3MemtestEngine_l369) begin
+            if(!when_Ddr3MemtestEngine_l418) begin
               singleIdx <= (singleIdx + 1'b1);
             end
           end
@@ -3472,17 +4148,17 @@ module Ddr3MemtestEngine (
         end
         fsm_sSingleReadR : begin
           if(io_axi_r_valid) begin
-            if(when_Ddr3MemtestEngine_l412) begin
+            if(when_Ddr3MemtestEngine_l461) begin
               errActual1 <= io_axi_r_payload_data;
             end
-            if(when_Ddr3MemtestEngine_l415) begin
+            if(when_Ddr3MemtestEngine_l464) begin
               errorReg <= 1'b1;
               errAddr <= {28'd0, _zz_errAddr};
               errExpected <= _zz_errExpected;
               errActual <= io_axi_r_payload_data;
             end
-            if(when_Ddr3MemtestEngine_l421) begin
-              if(when_Ddr3MemtestEngine_l422) begin
+            if(when_Ddr3MemtestEngine_l470) begin
+              if(when_Ddr3MemtestEngine_l471) begin
                 fsm_msgIndex <= 7'h0;
               end
             end else begin
@@ -3503,17 +4179,17 @@ module Ddr3MemtestEngine (
         end
         fsm_sPatchReadR : begin
           if(io_axi_r_valid) begin
-            if(when_Ddr3MemtestEngine_l412_1) begin
+            if(when_Ddr3MemtestEngine_l461_1) begin
               errActual1 <= io_axi_r_payload_data;
             end
-            if(when_Ddr3MemtestEngine_l415_1) begin
+            if(when_Ddr3MemtestEngine_l464_1) begin
               errorReg <= 1'b1;
               errAddr <= {28'd0, _zz_errAddr_1};
               errExpected <= _zz_errExpected_1;
               errActual <= io_axi_r_payload_data;
             end
-            if(when_Ddr3MemtestEngine_l421_1) begin
-              if(when_Ddr3MemtestEngine_l422_1) begin
+            if(when_Ddr3MemtestEngine_l470_1) begin
+              if(when_Ddr3MemtestEngine_l471_1) begin
                 fsm_msgIndex <= 7'h0;
               end else begin
                 burstIndex <= 11'h0;
@@ -3534,7 +4210,7 @@ module Ddr3MemtestEngine (
         fsm_sBulkWriteW : begin
           wrCycleCnt <= (wrCycleCnt + 32'h00000001);
           if(io_axi_w_ready) begin
-            if(!when_Ddr3MemtestEngine_l514) begin
+            if(!when_Ddr3MemtestEngine_l563) begin
               beatIdx <= (beatIdx + 8'h01);
             end
           end
@@ -3542,7 +4218,7 @@ module Ddr3MemtestEngine (
         fsm_sBulkWriteB : begin
           wrCycleCnt <= (wrCycleCnt + 32'h00000001);
           if(io_axi_b_valid) begin
-            if(when_Ddr3MemtestEngine_l525) begin
+            if(when_Ddr3MemtestEngine_l574) begin
               burstIndex <= 11'h0;
               rdCycleCnt <= 32'h0;
             end else begin
@@ -3559,17 +4235,17 @@ module Ddr3MemtestEngine (
         fsm_sBulkReadR : begin
           rdCycleCnt <= (rdCycleCnt + 32'h00000001);
           if(io_axi_r_valid) begin
-            if(when_Ddr3MemtestEngine_l554) begin
+            if(when_Ddr3MemtestEngine_l603) begin
               errorReg <= 1'b1;
               errAddr <= (beatBlockAddr + _zz_errAddr_2);
               errExpected <= _zz_errExpected_3;
               errActual <= io_axi_r_payload_data;
             end
-            if(when_Ddr3MemtestEngine_l567) begin
+            if(when_Ddr3MemtestEngine_l616) begin
               fsm_msgIndex <= 7'h0;
             end else begin
-              if(when_Ddr3MemtestEngine_l571) begin
-                if(when_Ddr3MemtestEngine_l572) begin
+              if(when_Ddr3MemtestEngine_l620) begin
+                if(when_Ddr3MemtestEngine_l621) begin
                   fsm_msgIndex <= 7'h0;
                 end else begin
                   burstIndex <= (burstIndex + 11'h040);
@@ -3583,7 +4259,7 @@ module Ddr3MemtestEngine (
         fsm_sReportPass : begin
           passReg <= 1'b1;
           if(canPrint) begin
-            if(when_Ddr3MemtestEngine_l612) begin
+            if(when_Ddr3MemtestEngine_l661) begin
               fsm_msgIndex <= (fsm_msgIndex + 7'h01);
             end else begin
               passCount <= (passCount + 16'h0001);
@@ -3593,14 +4269,14 @@ module Ddr3MemtestEngine (
         end
         fsm_sReportFail : begin
           if(canPrint) begin
-            if(when_Ddr3MemtestEngine_l657) begin
+            if(when_Ddr3MemtestEngine_l706) begin
               fsm_msgIndex <= (fsm_msgIndex + 7'h01);
             end
           end
         end
         fsm_sLoopDelay : begin
           fsm_delayCounter <= (fsm_delayCounter + 28'h0000001);
-          if(when_Ddr3MemtestEngine_l670) begin
+          if(when_Ddr3MemtestEngine_l719) begin
             burstIndex <= 11'h0;
             wrCycleCnt <= 32'h0;
             rdCycleCnt <= 32'h0;
@@ -3631,6 +4307,8 @@ module TangPrimer20kDdr3 (
   output wire [2:0]    io_status_best_rot,
   output wire [3:0]    io_status_best_score,
   output wire [3:0]    io_status_dbg_state,
+  output wire [31:0]   io_status_dbg_cal,
+  output wire [159:0]  io_status_dbg_wsweep,
   input  wire          io_axi_aw_valid,
   output wire          io_axi_aw_ready,
   input  wire [31:0]   io_axi_aw_payload_addr,
@@ -3711,6 +4389,8 @@ module TangPrimer20kDdr3 (
   wire       [2:0]    ddr3_io_best_rot;
   wire       [3:0]    ddr3_io_best_score;
   wire       [3:0]    ddr3_io_dbg_state;
+  wire       [31:0]   ddr3_io_dbg_cal;
+  wire       [159:0]  ddr3_io_dbg_wsweep;
   wire       [1:0]    ddr3_io_pad_DDR3_DM;
   wire       [13:0]   ddr3_io_pad_DDR3_A;
   wire       [2:0]    ddr3_io_pad_DDR3_BA;
@@ -3789,6 +4469,8 @@ module TangPrimer20kDdr3 (
     .io_best_rot              (ddr3_io_best_rot[2:0]           ), //o
     .io_best_score            (ddr3_io_best_score[3:0]         ), //o
     .io_dbg_state             (ddr3_io_dbg_state[3:0]          ), //o
+    .io_dbg_cal               (ddr3_io_dbg_cal[31:0]           ), //o
+    .io_dbg_wsweep            (ddr3_io_dbg_wsweep[159:0]       ), //o
     .io_pad_DDR3_DQ           (io_pad_DDR3_DQ                  ), //~
     .io_pad_DDR3_DQS          (io_pad_DDR3_DQS                 ), //~
     .io_pad_DDR3_DM           (ddr3_io_pad_DDR3_DM[1:0]        ), //o
@@ -3847,6 +4529,8 @@ module TangPrimer20kDdr3 (
   assign io_status_best_rot = ddr3_io_best_rot;
   assign io_status_best_score = ddr3_io_best_score;
   assign io_status_dbg_state = ddr3_io_dbg_state;
+  assign io_status_dbg_cal = ddr3_io_dbg_cal;
+  assign io_status_dbg_wsweep = ddr3_io_dbg_wsweep;
   assign clkoutd = pll_clkoutd;
   assign _zz_2 = _zz_1;
   always @(posedge pll_clkoutd) begin
@@ -4010,6 +4694,8 @@ module Ddr3Axi4 (
   output wire [2:0]    io_best_rot,
   output wire [3:0]    io_best_score,
   output wire [3:0]    io_dbg_state,
+  output wire [31:0]   io_dbg_cal,
+  output wire [159:0]  io_dbg_wsweep,
   inout  wire [15:0]   io_pad_DDR3_DQ,
   inout  wire [1:0]    io_pad_DDR3_DQS,
   output wire [1:0]    io_pad_DDR3_DM,
@@ -4053,6 +4739,8 @@ module Ddr3Axi4 (
   wire       [2:0]    area_ctrl_io_best_rot;
   wire       [3:0]    area_ctrl_io_best_score;
   wire       [3:0]    area_ctrl_io_dbg_state;
+  wire       [31:0]   area_ctrl_io_dbg_cal;
+  wire       [159:0]  area_ctrl_io_dbg_wsweep;
   wire       [1:0]    area_ctrl_io_pad_DDR3_DM;
   wire       [13:0]   area_ctrl_io_pad_DDR3_A;
   wire       [2:0]    area_ctrl_io_pad_DDR3_BA;
@@ -4140,6 +4828,8 @@ module Ddr3Axi4 (
     .io_best_rot          (area_ctrl_io_best_rot[2:0]             ), //o
     .io_best_score        (area_ctrl_io_best_score[3:0]           ), //o
     .io_dbg_state         (area_ctrl_io_dbg_state[3:0]            ), //o
+    .io_dbg_cal           (area_ctrl_io_dbg_cal[31:0]             ), //o
+    .io_dbg_wsweep        (area_ctrl_io_dbg_wsweep[159:0]         ), //o
     .io_pad_DDR3_DQ       (io_pad_DDR3_DQ                         ), //~
     .io_pad_DDR3_DQS      (io_pad_DDR3_DQS                        ), //~
     .io_pad_DDR3_DM       (area_ctrl_io_pad_DDR3_DM[1:0]          ), //o
@@ -4186,6 +4876,8 @@ module Ddr3Axi4 (
   assign io_best_rot = area_ctrl_io_best_rot;
   assign io_best_score = area_ctrl_io_best_score;
   assign io_dbg_state = area_ctrl_io_dbg_state;
+  assign io_dbg_cal = area_ctrl_io_dbg_cal;
+  assign io_dbg_wsweep = area_ctrl_io_dbg_wsweep;
 
 endmodule
 
@@ -4211,6 +4903,8 @@ module Ddr3Controller (
   output wire [2:0]    io_best_rot,
   output wire [3:0]    io_best_score,
   output wire [3:0]    io_dbg_state,
+  output wire [31:0]   io_dbg_cal,
+  output wire [159:0]  io_dbg_wsweep,
   inout  wire [15:0]   io_pad_DDR3_DQ,
   inout  wire [1:0]    io_pad_DDR3_DQS,
   output wire [1:0]    io_pad_DDR3_DM,
@@ -4238,7 +4932,10 @@ module Ddr3Controller (
   wire       [2:0]    coreArea_core_io_best_rot;
   wire       [3:0]    coreArea_core_io_best_score;
   wire       [3:0]    coreArea_core_io_dbg_state;
+  wire       [31:0]   coreArea_core_io_dbg_cal;
+  wire       [159:0]  coreArea_core_io_dbg_wsweep;
   wire                coreArea_core_io_phy_dqs_hold;
+  wire                coreArea_core_io_phy_dqs_hold_hi;
   wire       [7:0]    coreArea_core_io_phy_wstep;
   wire                coreArea_core_io_phy_rloadn;
   wire                coreArea_core_io_phy_rmove;
@@ -4246,6 +4943,7 @@ module Ddr3Controller (
   wire       [1:0]    coreArea_core_io_phy_rclkpos;
   wire       [2:0]    coreArea_core_io_phy_rclksel;
   wire       [3:0]    coreArea_core_io_phy_dqs_read;
+  wire       [3:0]    coreArea_core_io_phy_dqs_read_hi;
   wire       [15:0]   coreArea_core_io_phy_dq_out_0;
   wire       [15:0]   coreArea_core_io_phy_dq_out_1;
   wire       [15:0]   coreArea_core_io_phy_dq_out_2;
@@ -4316,7 +5014,7 @@ module Ddr3Controller (
   wire                phy_io_pad_DDR3_CKE;
   wire                phy_io_pad_DDR3_nRESET;
   wire                phy_io_pad_DDR3_ODT;
-  wire                _zz_when_Ddr3ControllerCore_l1997;
+  wire                _zz_when_Ddr3ControllerCore_l2167;
 
   Ddr3ControllerCore coreArea_core (
     .io_req_valid                      (io_req_valid                             ), //i
@@ -4336,6 +5034,8 @@ module Ddr3Controller (
     .io_best_rot                       (coreArea_core_io_best_rot[2:0]           ), //o
     .io_best_score                     (coreArea_core_io_best_score[3:0]         ), //o
     .io_dbg_state                      (coreArea_core_io_dbg_state[3:0]          ), //o
+    .io_dbg_cal                        (coreArea_core_io_dbg_cal[31:0]           ), //o
+    .io_dbg_wsweep                     (coreArea_core_io_dbg_wsweep[159:0]       ), //o
     .io_phy_dlllock                    (phy_io_dlllock                           ), //i
     .io_phy_rst_lock_n                 (phy_io_rst_lock_n                        ), //i
     .io_phy_rburst                     (phy_io_rburst[1:0]                       ), //i
@@ -4354,6 +5054,7 @@ module Ddr3Controller (
     .io_phy_dq_in_7                    (phy_io_dq_in_7[15:0]                     ), //i
     .io_phy_dq_raw                     (phy_io_dq_raw[15:0]                      ), //i
     .io_phy_dqs_hold                   (coreArea_core_io_phy_dqs_hold            ), //o
+    .io_phy_dqs_hold_hi                (coreArea_core_io_phy_dqs_hold_hi         ), //o
     .io_phy_wstep                      (coreArea_core_io_phy_wstep[7:0]          ), //o
     .io_phy_rloadn                     (coreArea_core_io_phy_rloadn              ), //o
     .io_phy_rmove                      (coreArea_core_io_phy_rmove               ), //o
@@ -4361,6 +5062,7 @@ module Ddr3Controller (
     .io_phy_rclkpos                    (coreArea_core_io_phy_rclkpos[1:0]        ), //o
     .io_phy_rclksel                    (coreArea_core_io_phy_rclksel[2:0]        ), //o
     .io_phy_dqs_read                   (coreArea_core_io_phy_dqs_read[3:0]       ), //o
+    .io_phy_dqs_read_hi                (coreArea_core_io_phy_dqs_read_hi[3:0]    ), //o
     .io_phy_dq_out_0                   (coreArea_core_io_phy_dq_out_0[15:0]      ), //o
     .io_phy_dq_out_1                   (coreArea_core_io_phy_dq_out_1[15:0]      ), //o
     .io_phy_dq_out_2                   (coreArea_core_io_phy_dq_out_2[15:0]      ), //o
@@ -4403,96 +5105,98 @@ module Ddr3Controller (
     .io_phy_CKE                        (coreArea_core_io_phy_CKE                 ), //o
     .io_phy_resetn_delay               (coreArea_core_io_phy_resetn_delay        ), //o
     .io_phy_wser_rst                   (coreArea_core_io_phy_wser_rst            ), //o
-    ._zz_when_Ddr3ControllerCore_l1997 (_zz_when_Ddr3ControllerCore_l1997        ), //i
+    ._zz_when_Ddr3ControllerCore_l2167 (_zz_when_Ddr3ControllerCore_l2167        ), //i
     .io_pclk                           (io_pclk                                  )  //i
   );
   GowinDdr3Phy phy (
-    .io_pclk            (io_pclk                            ), //i
-    .io_fclk            (io_fclk                            ), //i
-    .io_ck              (io_ck                              ), //i
-    .io_resetn          (io_resetn                          ), //i
-    .io_dqs_hold        (coreArea_core_io_phy_dqs_hold      ), //i
-    .io_wstep           (coreArea_core_io_phy_wstep[7:0]    ), //i
-    .io_rloadn          (coreArea_core_io_phy_rloadn        ), //i
-    .io_rmove           (coreArea_core_io_phy_rmove         ), //i
-    .io_rdir            (coreArea_core_io_phy_rdir          ), //i
-    .io_rclkpos         (coreArea_core_io_phy_rclkpos[1:0]  ), //i
-    .io_rclksel         (coreArea_core_io_phy_rclksel[2:0]  ), //i
-    .io_dqs_read        (coreArea_core_io_phy_dqs_read[3:0] ), //i
-    .io_dq_out_0        (coreArea_core_io_phy_dq_out_0[15:0]), //i
-    .io_dq_out_1        (coreArea_core_io_phy_dq_out_1[15:0]), //i
-    .io_dq_out_2        (coreArea_core_io_phy_dq_out_2[15:0]), //i
-    .io_dq_out_3        (coreArea_core_io_phy_dq_out_3[15:0]), //i
-    .io_dq_out_4        (coreArea_core_io_phy_dq_out_4[15:0]), //i
-    .io_dq_out_5        (coreArea_core_io_phy_dq_out_5[15:0]), //i
-    .io_dq_out_6        (coreArea_core_io_phy_dq_out_6[15:0]), //i
-    .io_dq_out_7        (coreArea_core_io_phy_dq_out_7[15:0]), //i
-    .io_dq_oen          (coreArea_core_io_phy_dq_oen[3:0]   ), //i
-    .io_dqs_out         (coreArea_core_io_phy_dqs_out[7:0]  ), //i
-    .io_dqs_oen         (coreArea_core_io_phy_dqs_oen[3:0]  ), //i
-    .io_dm_out_0        (coreArea_core_io_phy_dm_out_0[1:0] ), //i
-    .io_dm_out_1        (coreArea_core_io_phy_dm_out_1[1:0] ), //i
-    .io_dm_out_2        (coreArea_core_io_phy_dm_out_2[1:0] ), //i
-    .io_dm_out_3        (coreArea_core_io_phy_dm_out_3[1:0] ), //i
-    .io_dm_out_4        (coreArea_core_io_phy_dm_out_4[1:0] ), //i
-    .io_dm_out_5        (coreArea_core_io_phy_dm_out_5[1:0] ), //i
-    .io_dm_out_6        (coreArea_core_io_phy_dm_out_6[1:0] ), //i
-    .io_dm_out_7        (coreArea_core_io_phy_dm_out_7[1:0] ), //i
-    .io_nRAS_0          (coreArea_core_io_phy_nRAS_0        ), //i
-    .io_nRAS_1          (coreArea_core_io_phy_nRAS_1        ), //i
-    .io_nRAS_2          (coreArea_core_io_phy_nRAS_2        ), //i
-    .io_nRAS_3          (coreArea_core_io_phy_nRAS_3        ), //i
-    .io_nCAS_0          (coreArea_core_io_phy_nCAS_0        ), //i
-    .io_nCAS_1          (coreArea_core_io_phy_nCAS_1        ), //i
-    .io_nCAS_2          (coreArea_core_io_phy_nCAS_2        ), //i
-    .io_nCAS_3          (coreArea_core_io_phy_nCAS_3        ), //i
-    .io_nWE_0           (coreArea_core_io_phy_nWE_0         ), //i
-    .io_nWE_1           (coreArea_core_io_phy_nWE_1         ), //i
-    .io_nWE_2           (coreArea_core_io_phy_nWE_2         ), //i
-    .io_nWE_3           (coreArea_core_io_phy_nWE_3         ), //i
-    .io_A_0             (coreArea_core_io_phy_A_0[13:0]     ), //i
-    .io_A_1             (coreArea_core_io_phy_A_1[13:0]     ), //i
-    .io_A_2             (coreArea_core_io_phy_A_2[13:0]     ), //i
-    .io_A_3             (coreArea_core_io_phy_A_3[13:0]     ), //i
-    .io_BA_0            (coreArea_core_io_phy_BA_0[2:0]     ), //i
-    .io_BA_1            (coreArea_core_io_phy_BA_1[2:0]     ), //i
-    .io_BA_2            (coreArea_core_io_phy_BA_2[2:0]     ), //i
-    .io_BA_3            (coreArea_core_io_phy_BA_3[2:0]     ), //i
-    .io_CKE             (coreArea_core_io_phy_CKE           ), //i
-    .io_resetn_delay    (coreArea_core_io_phy_resetn_delay  ), //i
-    .io_wser_rst        (coreArea_core_io_phy_wser_rst      ), //i
-    .io_dlllock         (phy_io_dlllock                     ), //o
-    .io_rst_lock_n      (phy_io_rst_lock_n                  ), //o
-    .io_rburst          (phy_io_rburst[1:0]                 ), //o
-    .io_rvalid          (phy_io_rvalid[1:0]                 ), //o
-    .io_wpoint_0        (phy_io_wpoint_0[2:0]               ), //o
-    .io_wpoint_1        (phy_io_wpoint_1[2:0]               ), //o
-    .io_rpoint_0        (phy_io_rpoint_0[2:0]               ), //o
-    .io_rpoint_1        (phy_io_rpoint_1[2:0]               ), //o
-    .io_dq_in_0         (phy_io_dq_in_0[15:0]               ), //o
-    .io_dq_in_1         (phy_io_dq_in_1[15:0]               ), //o
-    .io_dq_in_2         (phy_io_dq_in_2[15:0]               ), //o
-    .io_dq_in_3         (phy_io_dq_in_3[15:0]               ), //o
-    .io_dq_in_4         (phy_io_dq_in_4[15:0]               ), //o
-    .io_dq_in_5         (phy_io_dq_in_5[15:0]               ), //o
-    .io_dq_in_6         (phy_io_dq_in_6[15:0]               ), //o
-    .io_dq_in_7         (phy_io_dq_in_7[15:0]               ), //o
-    .io_dq_raw          (phy_io_dq_raw[15:0]                ), //o
-    .io_pad_DDR3_DQ     (io_pad_DDR3_DQ                     ), //~
-    .io_pad_DDR3_DQS    (io_pad_DDR3_DQS                    ), //~
-    .io_pad_DDR3_DM     (phy_io_pad_DDR3_DM[1:0]            ), //o
-    .io_pad_DDR3_A      (phy_io_pad_DDR3_A[13:0]            ), //o
-    .io_pad_DDR3_BA     (phy_io_pad_DDR3_BA[2:0]            ), //o
-    .io_pad_DDR3_nRAS   (phy_io_pad_DDR3_nRAS               ), //o
-    .io_pad_DDR3_nCAS   (phy_io_pad_DDR3_nCAS               ), //o
-    .io_pad_DDR3_nWE    (phy_io_pad_DDR3_nWE                ), //o
-    .io_pad_DDR3_nCS    (phy_io_pad_DDR3_nCS                ), //o
-    .io_pad_DDR3_CK     (phy_io_pad_DDR3_CK                 ), //o
-    .io_pad_DDR3_CKE    (phy_io_pad_DDR3_CKE                ), //o
-    .io_pad_DDR3_nRESET (phy_io_pad_DDR3_nRESET             ), //o
-    .io_pad_DDR3_ODT    (phy_io_pad_DDR3_ODT                )  //o
+    .io_pclk            (io_pclk                              ), //i
+    .io_fclk            (io_fclk                              ), //i
+    .io_ck              (io_ck                                ), //i
+    .io_resetn          (io_resetn                            ), //i
+    .io_dqs_hold        (coreArea_core_io_phy_dqs_hold        ), //i
+    .io_dqs_hold_hi     (coreArea_core_io_phy_dqs_hold_hi     ), //i
+    .io_wstep           (coreArea_core_io_phy_wstep[7:0]      ), //i
+    .io_rloadn          (coreArea_core_io_phy_rloadn          ), //i
+    .io_rmove           (coreArea_core_io_phy_rmove           ), //i
+    .io_rdir            (coreArea_core_io_phy_rdir            ), //i
+    .io_rclkpos         (coreArea_core_io_phy_rclkpos[1:0]    ), //i
+    .io_rclksel         (coreArea_core_io_phy_rclksel[2:0]    ), //i
+    .io_dqs_read        (coreArea_core_io_phy_dqs_read[3:0]   ), //i
+    .io_dqs_read_hi     (coreArea_core_io_phy_dqs_read_hi[3:0]), //i
+    .io_dq_out_0        (coreArea_core_io_phy_dq_out_0[15:0]  ), //i
+    .io_dq_out_1        (coreArea_core_io_phy_dq_out_1[15:0]  ), //i
+    .io_dq_out_2        (coreArea_core_io_phy_dq_out_2[15:0]  ), //i
+    .io_dq_out_3        (coreArea_core_io_phy_dq_out_3[15:0]  ), //i
+    .io_dq_out_4        (coreArea_core_io_phy_dq_out_4[15:0]  ), //i
+    .io_dq_out_5        (coreArea_core_io_phy_dq_out_5[15:0]  ), //i
+    .io_dq_out_6        (coreArea_core_io_phy_dq_out_6[15:0]  ), //i
+    .io_dq_out_7        (coreArea_core_io_phy_dq_out_7[15:0]  ), //i
+    .io_dq_oen          (coreArea_core_io_phy_dq_oen[3:0]     ), //i
+    .io_dqs_out         (coreArea_core_io_phy_dqs_out[7:0]    ), //i
+    .io_dqs_oen         (coreArea_core_io_phy_dqs_oen[3:0]    ), //i
+    .io_dm_out_0        (coreArea_core_io_phy_dm_out_0[1:0]   ), //i
+    .io_dm_out_1        (coreArea_core_io_phy_dm_out_1[1:0]   ), //i
+    .io_dm_out_2        (coreArea_core_io_phy_dm_out_2[1:0]   ), //i
+    .io_dm_out_3        (coreArea_core_io_phy_dm_out_3[1:0]   ), //i
+    .io_dm_out_4        (coreArea_core_io_phy_dm_out_4[1:0]   ), //i
+    .io_dm_out_5        (coreArea_core_io_phy_dm_out_5[1:0]   ), //i
+    .io_dm_out_6        (coreArea_core_io_phy_dm_out_6[1:0]   ), //i
+    .io_dm_out_7        (coreArea_core_io_phy_dm_out_7[1:0]   ), //i
+    .io_nRAS_0          (coreArea_core_io_phy_nRAS_0          ), //i
+    .io_nRAS_1          (coreArea_core_io_phy_nRAS_1          ), //i
+    .io_nRAS_2          (coreArea_core_io_phy_nRAS_2          ), //i
+    .io_nRAS_3          (coreArea_core_io_phy_nRAS_3          ), //i
+    .io_nCAS_0          (coreArea_core_io_phy_nCAS_0          ), //i
+    .io_nCAS_1          (coreArea_core_io_phy_nCAS_1          ), //i
+    .io_nCAS_2          (coreArea_core_io_phy_nCAS_2          ), //i
+    .io_nCAS_3          (coreArea_core_io_phy_nCAS_3          ), //i
+    .io_nWE_0           (coreArea_core_io_phy_nWE_0           ), //i
+    .io_nWE_1           (coreArea_core_io_phy_nWE_1           ), //i
+    .io_nWE_2           (coreArea_core_io_phy_nWE_2           ), //i
+    .io_nWE_3           (coreArea_core_io_phy_nWE_3           ), //i
+    .io_A_0             (coreArea_core_io_phy_A_0[13:0]       ), //i
+    .io_A_1             (coreArea_core_io_phy_A_1[13:0]       ), //i
+    .io_A_2             (coreArea_core_io_phy_A_2[13:0]       ), //i
+    .io_A_3             (coreArea_core_io_phy_A_3[13:0]       ), //i
+    .io_BA_0            (coreArea_core_io_phy_BA_0[2:0]       ), //i
+    .io_BA_1            (coreArea_core_io_phy_BA_1[2:0]       ), //i
+    .io_BA_2            (coreArea_core_io_phy_BA_2[2:0]       ), //i
+    .io_BA_3            (coreArea_core_io_phy_BA_3[2:0]       ), //i
+    .io_CKE             (coreArea_core_io_phy_CKE             ), //i
+    .io_resetn_delay    (coreArea_core_io_phy_resetn_delay    ), //i
+    .io_wser_rst        (coreArea_core_io_phy_wser_rst        ), //i
+    .io_dlllock         (phy_io_dlllock                       ), //o
+    .io_rst_lock_n      (phy_io_rst_lock_n                    ), //o
+    .io_rburst          (phy_io_rburst[1:0]                   ), //o
+    .io_rvalid          (phy_io_rvalid[1:0]                   ), //o
+    .io_wpoint_0        (phy_io_wpoint_0[2:0]                 ), //o
+    .io_wpoint_1        (phy_io_wpoint_1[2:0]                 ), //o
+    .io_rpoint_0        (phy_io_rpoint_0[2:0]                 ), //o
+    .io_rpoint_1        (phy_io_rpoint_1[2:0]                 ), //o
+    .io_dq_in_0         (phy_io_dq_in_0[15:0]                 ), //o
+    .io_dq_in_1         (phy_io_dq_in_1[15:0]                 ), //o
+    .io_dq_in_2         (phy_io_dq_in_2[15:0]                 ), //o
+    .io_dq_in_3         (phy_io_dq_in_3[15:0]                 ), //o
+    .io_dq_in_4         (phy_io_dq_in_4[15:0]                 ), //o
+    .io_dq_in_5         (phy_io_dq_in_5[15:0]                 ), //o
+    .io_dq_in_6         (phy_io_dq_in_6[15:0]                 ), //o
+    .io_dq_in_7         (phy_io_dq_in_7[15:0]                 ), //o
+    .io_dq_raw          (phy_io_dq_raw[15:0]                  ), //o
+    .io_pad_DDR3_DQ     (io_pad_DDR3_DQ                       ), //~
+    .io_pad_DDR3_DQS    (io_pad_DDR3_DQS                      ), //~
+    .io_pad_DDR3_DM     (phy_io_pad_DDR3_DM[1:0]              ), //o
+    .io_pad_DDR3_A      (phy_io_pad_DDR3_A[13:0]              ), //o
+    .io_pad_DDR3_BA     (phy_io_pad_DDR3_BA[2:0]              ), //o
+    .io_pad_DDR3_nRAS   (phy_io_pad_DDR3_nRAS                 ), //o
+    .io_pad_DDR3_nCAS   (phy_io_pad_DDR3_nCAS                 ), //o
+    .io_pad_DDR3_nWE    (phy_io_pad_DDR3_nWE                  ), //o
+    .io_pad_DDR3_nCS    (phy_io_pad_DDR3_nCS                  ), //o
+    .io_pad_DDR3_CK     (phy_io_pad_DDR3_CK                   ), //o
+    .io_pad_DDR3_CKE    (phy_io_pad_DDR3_CKE                  ), //o
+    .io_pad_DDR3_nRESET (phy_io_pad_DDR3_nRESET               ), //o
+    .io_pad_DDR3_ODT    (phy_io_pad_DDR3_ODT                  )  //o
   );
-  assign _zz_when_Ddr3ControllerCore_l1997 = (! io_resetn);
+  assign _zz_when_Ddr3ControllerCore_l2167 = (! io_resetn);
   assign io_pad_DDR3_DM = phy_io_pad_DDR3_DM;
   assign io_pad_DDR3_A = phy_io_pad_DDR3_A;
   assign io_pad_DDR3_BA = phy_io_pad_DDR3_BA;
@@ -4516,6 +5220,8 @@ module Ddr3Controller (
   assign io_best_rot = coreArea_core_io_best_rot;
   assign io_best_score = coreArea_core_io_best_score;
   assign io_dbg_state = coreArea_core_io_dbg_state;
+  assign io_dbg_cal = coreArea_core_io_dbg_cal;
+  assign io_dbg_wsweep = coreArea_core_io_dbg_wsweep;
 
 endmodule
 
@@ -5418,6 +6124,7 @@ module GowinDdr3Phy (
   input  wire          io_ck,
   input  wire          io_resetn,
   input  wire          io_dqs_hold,
+  input  wire          io_dqs_hold_hi,
   input  wire [7:0]    io_wstep,
   input  wire          io_rloadn,
   input  wire          io_rmove,
@@ -5425,6 +6132,7 @@ module GowinDdr3Phy (
   input  wire [1:0]    io_rclkpos,
   input  wire [2:0]    io_rclksel,
   input  wire [3:0]    io_dqs_read,
+  input  wire [3:0]    io_dqs_read_hi,
   input  wire [15:0]   io_dq_out_0,
   input  wire [15:0]   io_dq_out_1,
   input  wire [15:0]   io_dq_out_2,
@@ -6167,7 +6875,7 @@ module GowinDdr3Phy (
   wire                raw_rst_n;
   wire                _zz_1;
   reg        [3:0]    pclkRstArea_holdCnt;
-  wire                when_GowinDdr3Phy_l93;
+  wire                when_GowinDdr3Phy_l95;
   reg                 pclkRstArea_rst_pclk_n;
   reg                 pclkRstArea_rst_cmd_p;
   reg                 pclkRstArea_rst_io_p;
@@ -6178,14 +6886,14 @@ module GowinDdr3Phy (
   (* async_reg = "true" *) reg                 fclkRstArea_s0_io;
   (* async_reg = "true" *) reg                 fclkRstArea_s1_cmd;
   (* async_reg = "true" *) reg                 fclkRstArea_s0_io_regNext;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dqs0;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dqs1;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq0a;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq0b;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq1a;
-  (* syn_keep = 1 *) reg                 fclkRstArea_rst_dq1b;
-  (* syn_keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_a;
-  (* syn_keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_b;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dqs0;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dqs1;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq0a;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq0b;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq1a;
+  (* syn_keep = 1 , keep = 1 *) reg                 fclkRstArea_rst_dq1b;
+  (* syn_keep = 1 , keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_a;
+  (* syn_keep = 1 , keep = 1 , async_reg = "true" *) reg                 fclkRstArea_rst_cmd_b;
   wire       [2:0]    dqs_waddr_0;
   wire       [2:0]    dqs_waddr_1;
   wire       [2:0]    dqs_raddr_0;
@@ -6298,7 +7006,7 @@ module GowinDdr3Phy (
     .PCLK    (io_pclk             ), //i
     .DQSIN   (dQS_2_DQSIN         ), //i
     .RESET   (fclkRstArea_rst_dqs1), //i
-    .HOLD    (io_dqs_hold         ), //i
+    .HOLD    (io_dqs_hold_hi      ), //i
     .RLOADN  (io_rloadn           ), //i
     .WLOADN  (1'b0                ), //i
     .RMOVE   (io_rmove            ), //i
@@ -6307,7 +7015,7 @@ module GowinDdr3Phy (
     .DLLSTEP (dll_1_STEP[7:0]     ), //i
     .WSTEP   (io_wstep[7:0]       ), //i
     .RCLKSEL (io_rclksel[2:0]     ), //i
-    .READ    (io_dqs_read[3:0]    ), //i
+    .READ    (io_dqs_read_hi[3:0] ), //i
     .DQSR90  (dQS_2_DQSR90        ), //o
     .WPOINT  (dQS_2_WPOINT[2:0]   ), //o
     .RPOINT  (dQS_2_RPOINT[2:0]   ), //o
@@ -7484,7 +8192,7 @@ module GowinDdr3Phy (
   assign io_dlllock = dll_1_LOCK;
   assign raw_rst_n = (io_resetn && dll_1_LOCK);
   assign _zz_1 = (! raw_rst_n);
-  assign when_GowinDdr3Phy_l93 = (pclkRstArea_holdCnt != 4'b1111);
+  assign when_GowinDdr3Phy_l95 = (pclkRstArea_holdCnt != 4'b1111);
   assign _zz_2 = (! raw_rst_n);
   assign _zz_3 = (! raw_rst_n);
   assign _zz_4 = (! raw_rst_n);
@@ -8205,7 +8913,7 @@ module GowinDdr3Phy (
       pclkRstArea_rst_cmd_p <= 1'b1;
       pclkRstArea_rst_io_p <= 1'b1;
     end else begin
-      if(when_GowinDdr3Phy_l93) begin
+      if(when_GowinDdr3Phy_l95) begin
         pclkRstArea_holdCnt <= (pclkRstArea_holdCnt + 4'b0001);
       end
       pclkRstArea_rst_pclk_n <= (pclkRstArea_holdCnt == 4'b1111);
@@ -8277,6 +8985,8 @@ module Ddr3ControllerCore (
   output wire [2:0]    io_best_rot,
   output wire [3:0]    io_best_score,
   output wire [3:0]    io_dbg_state,
+  output wire [31:0]   io_dbg_cal,
+  output reg  [159:0]  io_dbg_wsweep,
   input  wire          io_phy_dlllock,
   input  wire          io_phy_rst_lock_n,
   input  wire [1:0]    io_phy_rburst,
@@ -8295,6 +9005,7 @@ module Ddr3ControllerCore (
   input  wire [15:0]   io_phy_dq_in_7,
   input  wire [15:0]   io_phy_dq_raw,
   output wire          io_phy_dqs_hold,
+  output wire          io_phy_dqs_hold_hi,
   output wire [7:0]    io_phy_wstep,
   output wire          io_phy_rloadn,
   output wire          io_phy_rmove,
@@ -8302,6 +9013,7 @@ module Ddr3ControllerCore (
   output wire [1:0]    io_phy_rclkpos,
   output wire [2:0]    io_phy_rclksel,
   output wire [3:0]    io_phy_dqs_read,
+  output wire [3:0]    io_phy_dqs_read_hi,
   output wire [15:0]   io_phy_dq_out_0,
   output wire [15:0]   io_phy_dq_out_1,
   output wire [15:0]   io_phy_dq_out_2,
@@ -8344,7 +9056,7 @@ module Ddr3ControllerCore (
   output wire          io_phy_CKE,
   output wire          io_phy_resetn_delay,
   output wire          io_phy_wser_rst,
-  input  wire          _zz_when_Ddr3ControllerCore_l1997,
+  input  wire          _zz_when_Ddr3ControllerCore_l2167,
   input  wire          io_pclk
 );
   localparam Ddr3State_RST_WAIT = 4'd0;
@@ -8359,21 +9071,13 @@ module Ddr3ControllerCore (
   localparam Ddr3State_PRECHARGE = 4'd9;
   localparam Ddr3State_REFRESH = 4'd10;
 
-  wire       [3:0]    _zz_rotScorer_rotScores_0;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_0_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_0_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_8;
   wire       [3:0]    _zz_rotScorer_rotScores_0_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_0_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_10;
   wire       [3:0]    _zz_rotScorer_rotScores_0_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_0_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_12;
   wire       [3:0]    _zz_rotScorer_rotScores_0_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_0_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_14;
   wire       [3:0]    _zz_rotScorer_rotScores_0_15;
   wire       [0:0]    _zz_rotScorer_rotScores_0_16;
   wire       [3:0]    _zz_rotScorer_rotScores_0_17;
@@ -8382,21 +9086,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_0_20;
   wire       [3:0]    _zz_rotScorer_rotScores_0_21;
   wire       [0:0]    _zz_rotScorer_rotScores_0_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_1_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_1_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_0_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_0_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_0_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_0_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_0_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_8;
   wire       [3:0]    _zz_rotScorer_rotScores_1_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_1_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_10;
   wire       [3:0]    _zz_rotScorer_rotScores_1_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_1_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_12;
   wire       [3:0]    _zz_rotScorer_rotScores_1_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_1_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_14;
   wire       [3:0]    _zz_rotScorer_rotScores_1_15;
   wire       [0:0]    _zz_rotScorer_rotScores_1_16;
   wire       [3:0]    _zz_rotScorer_rotScores_1_17;
@@ -8405,21 +9109,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_1_20;
   wire       [3:0]    _zz_rotScorer_rotScores_1_21;
   wire       [0:0]    _zz_rotScorer_rotScores_1_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_2_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_2_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_1_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_1_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_1_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_1_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_1_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_8;
   wire       [3:0]    _zz_rotScorer_rotScores_2_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_2_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_10;
   wire       [3:0]    _zz_rotScorer_rotScores_2_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_2_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_12;
   wire       [3:0]    _zz_rotScorer_rotScores_2_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_2_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_14;
   wire       [3:0]    _zz_rotScorer_rotScores_2_15;
   wire       [0:0]    _zz_rotScorer_rotScores_2_16;
   wire       [3:0]    _zz_rotScorer_rotScores_2_17;
@@ -8428,21 +9132,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_2_20;
   wire       [3:0]    _zz_rotScorer_rotScores_2_21;
   wire       [0:0]    _zz_rotScorer_rotScores_2_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_3_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_3_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_2_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_2_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_2_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_2_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_2_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_8;
   wire       [3:0]    _zz_rotScorer_rotScores_3_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_3_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_10;
   wire       [3:0]    _zz_rotScorer_rotScores_3_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_3_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_12;
   wire       [3:0]    _zz_rotScorer_rotScores_3_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_3_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_14;
   wire       [3:0]    _zz_rotScorer_rotScores_3_15;
   wire       [0:0]    _zz_rotScorer_rotScores_3_16;
   wire       [3:0]    _zz_rotScorer_rotScores_3_17;
@@ -8451,21 +9155,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_3_20;
   wire       [3:0]    _zz_rotScorer_rotScores_3_21;
   wire       [0:0]    _zz_rotScorer_rotScores_3_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_4_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_4_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_3_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_3_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_3_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_3_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_3_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_8;
   wire       [3:0]    _zz_rotScorer_rotScores_4_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_4_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_10;
   wire       [3:0]    _zz_rotScorer_rotScores_4_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_4_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_12;
   wire       [3:0]    _zz_rotScorer_rotScores_4_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_4_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_14;
   wire       [3:0]    _zz_rotScorer_rotScores_4_15;
   wire       [0:0]    _zz_rotScorer_rotScores_4_16;
   wire       [3:0]    _zz_rotScorer_rotScores_4_17;
@@ -8474,21 +9178,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_4_20;
   wire       [3:0]    _zz_rotScorer_rotScores_4_21;
   wire       [0:0]    _zz_rotScorer_rotScores_4_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_5_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_5_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_4_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_4_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_4_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_4_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_4_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_8;
   wire       [3:0]    _zz_rotScorer_rotScores_5_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_5_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_10;
   wire       [3:0]    _zz_rotScorer_rotScores_5_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_5_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_12;
   wire       [3:0]    _zz_rotScorer_rotScores_5_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_5_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_14;
   wire       [3:0]    _zz_rotScorer_rotScores_5_15;
   wire       [0:0]    _zz_rotScorer_rotScores_5_16;
   wire       [3:0]    _zz_rotScorer_rotScores_5_17;
@@ -8497,21 +9201,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_5_20;
   wire       [3:0]    _zz_rotScorer_rotScores_5_21;
   wire       [0:0]    _zz_rotScorer_rotScores_5_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_6_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_6_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_5_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_5_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_5_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_5_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_5_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_8;
   wire       [3:0]    _zz_rotScorer_rotScores_6_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_6_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_10;
   wire       [3:0]    _zz_rotScorer_rotScores_6_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_6_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_12;
   wire       [3:0]    _zz_rotScorer_rotScores_6_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_6_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_14;
   wire       [3:0]    _zz_rotScorer_rotScores_6_15;
   wire       [0:0]    _zz_rotScorer_rotScores_6_16;
   wire       [3:0]    _zz_rotScorer_rotScores_6_17;
@@ -8520,21 +9224,21 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_6_20;
   wire       [3:0]    _zz_rotScorer_rotScores_6_21;
   wire       [0:0]    _zz_rotScorer_rotScores_6_22;
-  wire       [3:0]    _zz_rotScorer_rotScores_7;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_1;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_2;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_3;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_4;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_5;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_6;
-  wire       [3:0]    _zz_rotScorer_rotScores_7_7;
-  wire       [0:0]    _zz_rotScorer_rotScores_7_8;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_6_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_6_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_6_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_6_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_6_30;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_8;
   wire       [3:0]    _zz_rotScorer_rotScores_7_9;
-  wire       [0:0]    _zz_rotScorer_rotScores_7_10;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_10;
   wire       [3:0]    _zz_rotScorer_rotScores_7_11;
-  wire       [0:0]    _zz_rotScorer_rotScores_7_12;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_12;
   wire       [3:0]    _zz_rotScorer_rotScores_7_13;
-  wire       [0:0]    _zz_rotScorer_rotScores_7_14;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_14;
   wire       [3:0]    _zz_rotScorer_rotScores_7_15;
   wire       [0:0]    _zz_rotScorer_rotScores_7_16;
   wire       [3:0]    _zz_rotScorer_rotScores_7_17;
@@ -8543,17 +9247,25 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rotScorer_rotScores_7_20;
   wire       [3:0]    _zz_rotScorer_rotScores_7_21;
   wire       [0:0]    _zz_rotScorer_rotScores_7_22;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_23;
+  wire       [0:0]    _zz_rotScorer_rotScores_7_24;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_25;
+  wire       [0:0]    _zz_rotScorer_rotScores_7_26;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_27;
+  wire       [0:0]    _zz_rotScorer_rotScores_7_28;
+  wire       [3:0]    _zz_rotScorer_rotScores_7_29;
+  wire       [0:0]    _zz_rotScorer_rotScores_7_30;
   wire       [6:0]    _zz_rdCyc;
   wire       [1:0]    _zz_rdCyc_1;
   wire       [0:0]    _zz_rotSplit;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l406;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410_1;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410_2;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410_3;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410_4;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410_5;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l410_6;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l436;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441_1;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441_2;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441_3;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441_4;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441_5;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l441_6;
   wire       [6:0]    _zz_cycle_1;
   wire       [16:0]   _zz_tick_counter;
   wire       [12:0]   _zz_A_0_1;
@@ -8563,32 +9275,45 @@ module Ddr3ControllerCore (
   wire       [13:0]   _zz_A_0_5;
   wire       [0:0]    _zz_A_0_6;
   wire       [12:0]   _zz_A_0_7;
+  wire       [2:0]    _zz__zz_when_Ddr3ControllerCore_l577;
+  wire       [2:0]    _zz__zz_when_Ddr3ControllerCore_l577_1;
+  wire       [0:0]    _zz__zz_when_Ddr3ControllerCore_l577_2;
   wire       [12:0]   _zz_A_0_8;
-  wire       [7:0]    _zz_wstep;
-  wire       [7:0]    _zz_wstep_1;
-  wire       [8:0]    _zz_wstep_2;
-  wire       [8:0]    _zz_wstep_3;
+  wire       [7:0]    _zz_wstep_2;
+  wire       [7:0]    _zz_wstep_3;
   wire       [8:0]    _zz_wstep_4;
-  wire       [7:0]    _zz_wstep_5;
+  wire       [8:0]    _zz_wstep_5;
+  wire       [8:0]    _zz_wstep_6;
+  wire       [7:0]    _zz_wstep_7;
   wire       [12:0]   _zz_A_0_9;
-  wire       [2:0]    _zz_when_Ddr3ControllerCore_l554;
-  wire       [2:0]    _zz_when_Ddr3ControllerCore_l554_1;
-  wire       [0:0]    _zz_when_Ddr3ControllerCore_l554_2;
   wire       [12:0]   _zz_A_0_10;
   wire       [0:0]    _zz_A_0_11;
   wire       [13:0]   _zz_A_2_2;
   wire       [0:0]    _zz_A_2_3;
   wire       [13:0]   _zz_A_2_4;
   wire       [0:0]    _zz_A_2_5;
+  reg        [7:0]    _zz_rotScorer_sweepMiss;
   wire       [0:0]    _zz_A_0_12;
   wire       [1:0]    _zz_rclkpos;
   wire       [0:0]    _zz_A_0_13;
   wire       [2:0]    _zz_rclksel;
   wire       [1:0]    _zz_rclkpos_1;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1094;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1106;
-  wire       [7:0]    _zz_wstep_6;
-  wire       [7:0]    _zz_wstep_7;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1148;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1160;
+  wire       [5:0]    _zz_wstep_8;
+  wire       [5:0]    _zz_wstep_9;
+  wire       [5:0]    _zz__zz_wOffMag;
+  wire       [7:0]    _zz_wstep_10;
+  wire       [8:0]    _zz__zz_wstep;
+  wire       [7:0]    _zz__zz_wstep_1;
+  wire       [7:0]    _zz_wstep_11;
+  wire       [8:0]    _zz__zz_wstep_1_1;
+  wire       [7:0]    _zz__zz_wstep_1_2;
+  wire       [8:0]    _zz__zz_wstep_1_3;
+  wire       [7:0]    _zz_wstep_12;
+  wire       [7:0]    _zz_when_Ddr3ControllerCore_l1365;
+  wire       [7:0]    _zz_wstep_13;
+  wire       [7:0]    _zz_wstep_14;
   wire       [0:0]    _zz_A_0_14;
   wire       [0:0]    _zz_A_0_15;
   wire       [0:0]    _zz_A_0_16;
@@ -8604,7 +9329,7 @@ module Ddr3ControllerCore (
   wire       [0:0]    _zz_rdRspLeft_2;
   wire       [5:0]    _zz_rdRspLeft_3;
   wire       [0:0]    _zz_rdRspLeft_4;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1468_1;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1610_1;
   wire       [15:0]   _zz_A_2_6;
   wire       [15:0]   _zz_A_2_7;
   wire       [15:0]   _zz_A_2_8;
@@ -8715,7 +9440,8 @@ module Ddr3ControllerCore (
   reg        [1:0]    rclkpos;
   reg        [2:0]    rclksel;
   reg        [1:0]    rburst_seen;
-  reg                 dqs_hold;
+  (* syn_keep = 1 , keep = 1 *) reg                 dqs_hold;
+  (* syn_keep = 1 , keep = 1 *) reg                 dqs_hold_hi;
   wire       [127:0]  trainPat;
   wire       [127:0]  poisonPat;
   reg                 training;
@@ -8746,6 +9472,78 @@ module Ddr3ControllerCore (
   wire       [3:0]    rotScorer_rotScores_5;
   wire       [3:0]    rotScorer_rotScores_6;
   wire       [3:0]    rotScorer_rotScores_7;
+  reg        [7:0]    rotScorer_rotMissMasks_0;
+  reg        [7:0]    rotScorer_rotMissMasks_1;
+  reg        [7:0]    rotScorer_rotMissMasks_2;
+  reg        [7:0]    rotScorer_rotMissMasks_3;
+  reg        [7:0]    rotScorer_rotMissMasks_4;
+  reg        [7:0]    rotScorer_rotMissMasks_5;
+  reg        [7:0]    rotScorer_rotMissMasks_6;
+  reg        [7:0]    rotScorer_rotMissMasks_7;
+  wire                _zz_rotScorer_rotScores_0;
+  wire                _zz_rotScorer_rotScores_0_1;
+  wire                _zz_rotScorer_rotScores_0_2;
+  wire                _zz_rotScorer_rotScores_0_3;
+  wire                _zz_rotScorer_rotScores_0_4;
+  wire                _zz_rotScorer_rotScores_0_5;
+  wire                _zz_rotScorer_rotScores_0_6;
+  wire                _zz_rotScorer_rotScores_0_7;
+  wire                _zz_rotScorer_rotScores_1;
+  wire                _zz_rotScorer_rotScores_1_1;
+  wire                _zz_rotScorer_rotScores_1_2;
+  wire                _zz_rotScorer_rotScores_1_3;
+  wire                _zz_rotScorer_rotScores_1_4;
+  wire                _zz_rotScorer_rotScores_1_5;
+  wire                _zz_rotScorer_rotScores_1_6;
+  wire                _zz_rotScorer_rotScores_1_7;
+  wire                _zz_rotScorer_rotScores_2;
+  wire                _zz_rotScorer_rotScores_2_1;
+  wire                _zz_rotScorer_rotScores_2_2;
+  wire                _zz_rotScorer_rotScores_2_3;
+  wire                _zz_rotScorer_rotScores_2_4;
+  wire                _zz_rotScorer_rotScores_2_5;
+  wire                _zz_rotScorer_rotScores_2_6;
+  wire                _zz_rotScorer_rotScores_2_7;
+  wire                _zz_rotScorer_rotScores_3;
+  wire                _zz_rotScorer_rotScores_3_1;
+  wire                _zz_rotScorer_rotScores_3_2;
+  wire                _zz_rotScorer_rotScores_3_3;
+  wire                _zz_rotScorer_rotScores_3_4;
+  wire                _zz_rotScorer_rotScores_3_5;
+  wire                _zz_rotScorer_rotScores_3_6;
+  wire                _zz_rotScorer_rotScores_3_7;
+  wire                _zz_rotScorer_rotScores_4;
+  wire                _zz_rotScorer_rotScores_4_1;
+  wire                _zz_rotScorer_rotScores_4_2;
+  wire                _zz_rotScorer_rotScores_4_3;
+  wire                _zz_rotScorer_rotScores_4_4;
+  wire                _zz_rotScorer_rotScores_4_5;
+  wire                _zz_rotScorer_rotScores_4_6;
+  wire                _zz_rotScorer_rotScores_4_7;
+  wire                _zz_rotScorer_rotScores_5;
+  wire                _zz_rotScorer_rotScores_5_1;
+  wire                _zz_rotScorer_rotScores_5_2;
+  wire                _zz_rotScorer_rotScores_5_3;
+  wire                _zz_rotScorer_rotScores_5_4;
+  wire                _zz_rotScorer_rotScores_5_5;
+  wire                _zz_rotScorer_rotScores_5_6;
+  wire                _zz_rotScorer_rotScores_5_7;
+  wire                _zz_rotScorer_rotScores_6;
+  wire                _zz_rotScorer_rotScores_6_1;
+  wire                _zz_rotScorer_rotScores_6_2;
+  wire                _zz_rotScorer_rotScores_6_3;
+  wire                _zz_rotScorer_rotScores_6_4;
+  wire                _zz_rotScorer_rotScores_6_5;
+  wire                _zz_rotScorer_rotScores_6_6;
+  wire                _zz_rotScorer_rotScores_6_7;
+  wire                _zz_rotScorer_rotScores_7;
+  wire                _zz_rotScorer_rotScores_7_1;
+  wire                _zz_rotScorer_rotScores_7_2;
+  wire                _zz_rotScorer_rotScores_7_3;
+  wire                _zz_rotScorer_rotScores_7_4;
+  wire                _zz_rotScorer_rotScores_7_5;
+  wire                _zz_rotScorer_rotScores_7_6;
+  wire                _zz_rotScorer_rotScores_7_7;
   reg        [3:0]    rotScorer_rotScoresReg_0;
   reg        [3:0]    rotScorer_rotScoresReg_1;
   reg        [3:0]    rotScorer_rotScoresReg_2;
@@ -8754,6 +9552,14 @@ module Ddr3ControllerCore (
   reg        [3:0]    rotScorer_rotScoresReg_5;
   reg        [3:0]    rotScorer_rotScoresReg_6;
   reg        [3:0]    rotScorer_rotScoresReg_7;
+  reg        [7:0]    rotScorer_rotMissReg_0;
+  reg        [7:0]    rotScorer_rotMissReg_1;
+  reg        [7:0]    rotScorer_rotMissReg_2;
+  reg        [7:0]    rotScorer_rotMissReg_3;
+  reg        [7:0]    rotScorer_rotMissReg_4;
+  reg        [7:0]    rotScorer_rotMissReg_5;
+  reg        [7:0]    rotScorer_rotMissReg_6;
+  reg        [7:0]    rotScorer_rotMissReg_7;
   wire       [3:0]    rotScorer_treeS1_0;
   wire       [3:0]    rotScorer_treeS1_1;
   wire       [3:0]    rotScorer_treeS1_2;
@@ -8777,6 +9583,7 @@ module Ddr3ControllerCore (
   wire       [2:0]    rotScorer_topIdx;
   reg        [3:0]    rotScorer_sweepScore;
   reg        [2:0]    rotScorer_sweepRot;
+  reg        [7:0]    rotScorer_sweepMiss;
   reg        [2:0]    wserRstCnt;
   reg                 wser_rst;
   reg        [3:0]    bestCnt;
@@ -8787,8 +9594,11 @@ module Ddr3ControllerCore (
   reg                 shiftCalDone;
   reg        [1:0]    tryMode;
   reg                 wCalDone;
-  reg        [1:0]    wTry;
+  reg        [5:0]    wTry;
   reg        [7:0]    wBase;
+  reg        [5:0]    wOffMag;
+  reg                 wOffNeg;
+  reg        [7:0]    wlSavedWstep;
   reg        [7:0]    bestWstep;
   reg        [3:0]    best0;
   reg        [1:0]    best0Pos;
@@ -8800,6 +9610,57 @@ module Ddr3ControllerCore (
   reg        [2:0]    bestWSel;
   reg        [2:0]    bestWRot;
   reg        [1:0]    bestWMode;
+  reg        [7:0]    dbg_wlWstep;
+  reg        [1:0]    dbg_wlFlags;
+  reg        [3:0]    dbg_scoreT0;
+  reg        [3:0]    dbg_scoreT1;
+  reg        [3:0]    dbg_scoreT2;
+  reg        [7:0]    dbg_missMask;
+  reg        [7:0]    best0Miss;
+  reg        [7:0]    bestWMiss;
+  reg                 diagActive;
+  reg                 diagDone;
+  reg        [5:0]    diagW;
+  reg        [3:0]    diagScores_0;
+  reg        [3:0]    diagScores_1;
+  reg        [3:0]    diagScores_2;
+  reg        [3:0]    diagScores_3;
+  reg        [3:0]    diagScores_4;
+  reg        [3:0]    diagScores_5;
+  reg        [3:0]    diagScores_6;
+  reg        [3:0]    diagScores_7;
+  reg        [3:0]    diagScores_8;
+  reg        [3:0]    diagScores_9;
+  reg        [3:0]    diagScores_10;
+  reg        [3:0]    diagScores_11;
+  reg        [3:0]    diagScores_12;
+  reg        [3:0]    diagScores_13;
+  reg        [3:0]    diagScores_14;
+  reg        [3:0]    diagScores_15;
+  reg        [3:0]    diagScores_16;
+  reg        [3:0]    diagScores_17;
+  reg        [3:0]    diagScores_18;
+  reg        [3:0]    diagScores_19;
+  reg        [3:0]    diagScores_20;
+  reg        [3:0]    diagScores_21;
+  reg        [3:0]    diagScores_22;
+  reg        [3:0]    diagScores_23;
+  reg        [3:0]    diagScores_24;
+  reg        [3:0]    diagScores_25;
+  reg        [3:0]    diagScores_26;
+  reg        [3:0]    diagScores_27;
+  reg        [3:0]    diagScores_28;
+  reg        [3:0]    diagScores_29;
+  reg        [3:0]    diagScores_30;
+  reg        [3:0]    diagScores_31;
+  reg        [3:0]    diagScores_32;
+  reg        [3:0]    diagScores_33;
+  reg        [3:0]    diagScores_34;
+  reg        [3:0]    diagScores_35;
+  reg        [3:0]    diagScores_36;
+  reg        [3:0]    diagScores_37;
+  reg        [3:0]    diagScores_38;
+  reg        [3:0]    diagScores_39;
   reg                 dllSweepOn;
   reg                 dllSweepDone;
   reg        [3:0]    bestCntDll;
@@ -8834,8 +9695,8 @@ module Ddr3ControllerCore (
   reg                 rdir;
   reg        [10:0]   refresh_timer;
   reg                 refresh_due;
-  wire                when_Ddr3ControllerCore_l280;
-  wire                when_Ddr3ControllerCore_l281;
+  wire                when_Ddr3ControllerCore_l306;
+  wire                when_Ddr3ControllerCore_l307;
   reg                 reqReg_write;
   reg        [26:0]   reqReg_addr;
   reg        [127:0]  reqReg_wdata;
@@ -8879,107 +9740,125 @@ module Ddr3ControllerCore (
   reg        [1:0]    dm_out_5;
   reg        [1:0]    dm_out_6;
   reg        [1:0]    dm_out_7;
-  wire                when_Ddr3ControllerCore_l364;
-  wire                when_Ddr3ControllerCore_l365;
+  wire                when_Ddr3ControllerCore_l390;
+  wire                when_Ddr3ControllerCore_l391;
   wire       [6:0]    rdCyc;
   wire       [6:0]    rotSplit;
-  reg        [3:0]    dqs_read;
-  wire                when_Ddr3ControllerCore_l406;
-  wire                when_Ddr3ControllerCore_l410;
+  (* syn_keep = 1 , keep = 1 *) reg                 dqs_read_lo;
+  (* syn_keep = 1 , keep = 1 *) reg                 dqs_read_hi;
+  wire                when_Ddr3ControllerCore_l436;
+  wire                when_Ddr3ControllerCore_l441;
   wire       [13:0]   inRow;
   wire       [2:0]    inBank;
   wire                inSameRow;
   wire                canAcceptWrStream;
   wire                canAcceptRdStream;
   wire                acceptReq;
-  wire                when_Ddr3ControllerCore_l449;
-  wire                when_Ddr3ControllerCore_l454;
-  wire                when_Ddr3ControllerCore_l469;
+  wire                when_Ddr3ControllerCore_l481;
+  wire                when_Ddr3ControllerCore_l486;
+  wire                when_Ddr3ControllerCore_l501;
   wire       [15:0]   _zz_A_0;
-  wire                when_Ddr3ControllerCore_l576;
-  wire                when_Ddr3ControllerCore_l541;
-  wire                when_Ddr3ControllerCore_l550;
-  wire                when_Ddr3ControllerCore_l565;
-  wire                when_Ddr3ControllerCore_l554;
-  wire                when_Ddr3ControllerCore_l712;
-  wire                when_Ddr3ControllerCore_l717;
-  wire                when_Ddr3ControllerCore_l737;
-  wire                when_Ddr3ControllerCore_l739;
-  wire                when_Ddr3ControllerCore_l751;
-  wire                when_Ddr3ControllerCore_l775;
-  wire                when_Ddr3ControllerCore_l776;
-  wire                when_Ddr3ControllerCore_l791;
-  wire                when_Ddr3ControllerCore_l816;
-  wire                when_Ddr3ControllerCore_l834;
-  wire                when_Ddr3ControllerCore_l859;
-  wire                when_Ddr3ControllerCore_l864;
-  wire                when_Ddr3ControllerCore_l874;
-  wire                when_Ddr3ControllerCore_l899;
-  wire                when_Ddr3ControllerCore_l935;
-  wire                when_Ddr3ControllerCore_l941;
-  wire                when_Ddr3ControllerCore_l963;
-  wire                when_Ddr3ControllerCore_l982;
-  wire                when_Ddr3ControllerCore_l987;
-  wire                when_Ddr3ControllerCore_l1012;
-  wire                when_Ddr3ControllerCore_l1019;
-  wire                when_Ddr3ControllerCore_l1023;
-  wire                when_Ddr3ControllerCore_l1030;
+  wire                when_Ddr3ControllerCore_l612;
+  wire                _zz_when_Ddr3ControllerCore_l577;
+  wire                when_Ddr3ControllerCore_l573;
+  wire                when_Ddr3ControllerCore_l577;
+  wire                when_Ddr3ControllerCore_l578;
+  wire                when_Ddr3ControllerCore_l584;
+  wire                when_Ddr3ControllerCore_l600;
+  wire                when_Ddr3ControllerCore_l589;
+  wire                when_Ddr3ControllerCore_l763;
+  wire                when_Ddr3ControllerCore_l768;
+  wire                when_Ddr3ControllerCore_l788;
+  wire                when_Ddr3ControllerCore_l790;
+  wire                when_Ddr3ControllerCore_l802;
+  wire                when_Ddr3ControllerCore_l826;
+  wire                when_Ddr3ControllerCore_l827;
+  wire                when_Ddr3ControllerCore_l842;
+  wire                when_Ddr3ControllerCore_l867;
+  wire                when_Ddr3ControllerCore_l885;
+  wire                when_Ddr3ControllerCore_l910;
+  wire                when_Ddr3ControllerCore_l915;
+  wire                when_Ddr3ControllerCore_l925;
+  wire                when_Ddr3ControllerCore_l950;
+  wire                when_Ddr3ControllerCore_l986;
+  wire                when_Ddr3ControllerCore_l992;
+  wire                when_Ddr3ControllerCore_l1014;
+  wire                when_Ddr3ControllerCore_l1033;
   wire                when_Ddr3ControllerCore_l1038;
-  wire                when_Ddr3ControllerCore_l1040;
-  wire                when_Ddr3ControllerCore_l1046;
-  wire                when_Ddr3ControllerCore_l1053;
-  wire       [1:0]    _zz_wrMode;
-  wire                when_Ddr3ControllerCore_l1061;
-  wire                when_Ddr3ControllerCore_l1078;
-  wire                when_Ddr3ControllerCore_l1085;
-  wire                when_Ddr3ControllerCore_l1094;
-  wire       [6:0]    _zz_s0Mag;
+  wire                when_Ddr3ControllerCore_l1063;
+  wire                when_Ddr3ControllerCore_l1071;
+  wire                when_Ddr3ControllerCore_l1075;
+  wire                when_Ddr3ControllerCore_l1082;
+  wire                when_Ddr3ControllerCore_l1090;
+  wire                when_Ddr3ControllerCore_l1092;
+  wire                when_Ddr3ControllerCore_l1098;
   wire                when_Ddr3ControllerCore_l1106;
+  wire       [1:0]    _zz_wrMode;
+  wire                when_Ddr3ControllerCore_l1114;
+  wire                when_Ddr3ControllerCore_l1132;
+  wire                when_Ddr3ControllerCore_l1139;
+  wire                when_Ddr3ControllerCore_l1148;
+  wire       [6:0]    _zz_s0Mag;
+  wire                when_Ddr3ControllerCore_l1160;
   wire       [6:0]    _zz_s0Mag_1;
-  wire                when_Ddr3ControllerCore_l1099;
-  wire                when_Ddr3ControllerCore_l1135;
-  wire                when_Ddr3ControllerCore_l1172;
-  wire                when_Ddr3ControllerCore_l1217;
-  wire                when_Ddr3ControllerCore_l1219;
-  wire                when_Ddr3ControllerCore_l1220;
-  wire                when_Ddr3ControllerCore_l1228;
-  wire                when_Ddr3ControllerCore_l1249;
+  wire                when_Ddr3ControllerCore_l1153;
+  wire                when_Ddr3ControllerCore_l1189;
+  wire                when_Ddr3ControllerCore_l1226;
+  wire                when_Ddr3ControllerCore_l1271;
+  wire       [63:0]   _zz_1;
+  wire       [3:0]    _zz_diagScores_0;
+  wire                when_Ddr3ControllerCore_l1275;
+  wire                when_Ddr3ControllerCore_l1336;
+  wire                when_Ddr3ControllerCore_l1337;
+  wire                when_Ddr3ControllerCore_l1338;
+  wire                when_Ddr3ControllerCore_l1339;
+  wire                when_Ddr3ControllerCore_l1340;
+  wire       [5:0]    _zz_wOffMag;
+  wire                when_Ddr3ControllerCore_l1350;
+  wire       [8:0]    _zz_wstep;
+  wire                when_Ddr3ControllerCore_l1361;
+  wire                when_Ddr3ControllerCore_l1362;
+  wire       [8:0]    _zz_wstep_1;
+  wire                when_Ddr3ControllerCore_l1365;
+  wire                when_Ddr3ControllerCore_l1354;
+  wire                when_Ddr3ControllerCore_l1390;
+  wire                when_Ddr3ControllerCore_l1319;
   wire       [13:0]   _zz_openRow;
   wire       [2:0]    _zz_openBank;
   wire                _zz_cycle;
-  wire                when_Ddr3ControllerCore_l1353;
-  wire                when_Ddr3ControllerCore_l1362;
-  wire                when_Ddr3ControllerCore_l1394;
+  wire                when_Ddr3ControllerCore_l1495;
+  wire                when_Ddr3ControllerCore_l1504;
+  wire                when_Ddr3ControllerCore_l1536;
   wire       [13:0]   _zz_openRow_1;
   wire       [2:0]    _zz_openBank_1;
   wire       [2:0]    _zz_BA_2;
   wire       [15:0]   _zz_A_2;
-  wire                when_Ddr3ControllerCore_l1440;
-  wire                when_Ddr3ControllerCore_l1444;
-  wire                when_Ddr3ControllerCore_l1450;
-  wire                when_Ddr3ControllerCore_l1449;
-  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1468;
+  wire                when_Ddr3ControllerCore_l1582;
+  wire                when_Ddr3ControllerCore_l1586;
+  wire                when_Ddr3ControllerCore_l1592;
+  wire                when_Ddr3ControllerCore_l1591;
+  wire       [6:0]    _zz_when_Ddr3ControllerCore_l1610;
   wire                _zz_data_ready;
-  wire                when_Ddr3ControllerCore_l1468;
+  wire                when_Ddr3ControllerCore_l1610;
   wire       [9:0]    _zz_A_2_1;
   wire       [2:0]    _zz_BA_2_1;
-  wire                when_Ddr3ControllerCore_l1483;
-  wire                when_Ddr3ControllerCore_l1489;
-  wire                when_Ddr3ControllerCore_l1524;
-  wire                when_Ddr3ControllerCore_l1610;
-  wire                when_Ddr3ControllerCore_l1642;
-  wire                when_Ddr3ControllerCore_l1660;
-  wire                when_Ddr3ControllerCore_l1672;
-  wire                when_Ddr3ControllerCore_l1683;
-  wire                when_Ddr3ControllerCore_l1713;
-  wire                when_Ddr3ControllerCore_l1749;
+  wire                when_Ddr3ControllerCore_l1625;
+  wire                when_Ddr3ControllerCore_l1631;
+  wire                when_Ddr3ControllerCore_l1666;
   wire                when_Ddr3ControllerCore_l1752;
-  wire                when_Ddr3ControllerCore_l1762;
-  wire                when_Ddr3ControllerCore_l1783;
-  wire                when_Ddr3ControllerCore_l1793;
-  wire                when_Ddr3ControllerCore_l1821;
+  wire                when_Ddr3ControllerCore_l1784;
+  wire                when_Ddr3ControllerCore_l1802;
+  wire                when_Ddr3ControllerCore_l1814;
   wire                when_Ddr3ControllerCore_l1825;
-  wire                when_Ddr3ControllerCore_l1834;
+  wire                when_Ddr3ControllerCore_l1855;
+  wire                when_Ddr3ControllerCore_l1891;
+  wire                when_Ddr3ControllerCore_l1894;
+  wire                when_Ddr3ControllerCore_l1904;
+  wire                when_Ddr3ControllerCore_l1925;
+  wire                when_Ddr3ControllerCore_l1935;
+  wire                when_Ddr3ControllerCore_l1963;
+  wire                when_Ddr3ControllerCore_l1967;
+  wire                when_Ddr3ControllerCore_l1976;
   reg        [15:0]   dqPrevVec_0;
   reg        [15:0]   dqPrevVec_1;
   reg        [15:0]   dqPrevVec_2;
@@ -9005,207 +9884,207 @@ module Ddr3ControllerCore (
   wire       [2:0]    _zz_rdataVec_5;
   wire       [2:0]    _zz_rdataVec_6;
   wire       [2:0]    _zz_rdataVec_7;
-  wire                when_Ddr3ControllerCore_l1997;
+  wire                when_Ddr3ControllerCore_l2167;
   `ifndef SYNTHESIS
   reg [111:0] state_string;
   `endif
 
 
-  assign _zz_rotScorer_rotScores_0 = (_zz_rotScorer_rotScores_0_1 + _zz_rotScorer_rotScores_0_19);
-  assign _zz_rotScorer_rotScores_0_1 = (_zz_rotScorer_rotScores_0_2 + _zz_rotScorer_rotScores_0_17);
-  assign _zz_rotScorer_rotScores_0_2 = (_zz_rotScorer_rotScores_0_3 + _zz_rotScorer_rotScores_0_15);
-  assign _zz_rotScorer_rotScores_0_3 = (_zz_rotScorer_rotScores_0_4 + _zz_rotScorer_rotScores_0_13);
-  assign _zz_rotScorer_rotScores_0_4 = (_zz_rotScorer_rotScores_0_5 + _zz_rotScorer_rotScores_0_11);
-  assign _zz_rotScorer_rotScores_0_5 = (_zz_rotScorer_rotScores_0_6 + _zz_rotScorer_rotScores_0_9);
-  assign _zz_rotScorer_rotScores_0_6 = (4'b0000 + _zz_rotScorer_rotScores_0_7);
-  assign _zz_rotScorer_rotScores_0_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_0);
-  assign _zz_rotScorer_rotScores_0_7 = {3'd0, _zz_rotScorer_rotScores_0_8};
-  assign _zz_rotScorer_rotScores_0_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_1);
-  assign _zz_rotScorer_rotScores_0_9 = {3'd0, _zz_rotScorer_rotScores_0_10};
-  assign _zz_rotScorer_rotScores_0_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_2);
-  assign _zz_rotScorer_rotScores_0_11 = {3'd0, _zz_rotScorer_rotScores_0_12};
-  assign _zz_rotScorer_rotScores_0_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_3);
-  assign _zz_rotScorer_rotScores_0_13 = {3'd0, _zz_rotScorer_rotScores_0_14};
-  assign _zz_rotScorer_rotScores_0_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_0_8 = (_zz_rotScorer_rotScores_0_9 + _zz_rotScorer_rotScores_0_27);
+  assign _zz_rotScorer_rotScores_0_9 = (_zz_rotScorer_rotScores_0_10 + _zz_rotScorer_rotScores_0_25);
+  assign _zz_rotScorer_rotScores_0_10 = (_zz_rotScorer_rotScores_0_11 + _zz_rotScorer_rotScores_0_23);
+  assign _zz_rotScorer_rotScores_0_11 = (_zz_rotScorer_rotScores_0_12 + _zz_rotScorer_rotScores_0_21);
+  assign _zz_rotScorer_rotScores_0_12 = (_zz_rotScorer_rotScores_0_13 + _zz_rotScorer_rotScores_0_19);
+  assign _zz_rotScorer_rotScores_0_13 = (_zz_rotScorer_rotScores_0_14 + _zz_rotScorer_rotScores_0_17);
+  assign _zz_rotScorer_rotScores_0_14 = (4'b0000 + _zz_rotScorer_rotScores_0_15);
+  assign _zz_rotScorer_rotScores_0_16 = _zz_rotScorer_rotScores_0;
   assign _zz_rotScorer_rotScores_0_15 = {3'd0, _zz_rotScorer_rotScores_0_16};
-  assign _zz_rotScorer_rotScores_0_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_0_18 = _zz_rotScorer_rotScores_0_1;
   assign _zz_rotScorer_rotScores_0_17 = {3'd0, _zz_rotScorer_rotScores_0_18};
-  assign _zz_rotScorer_rotScores_0_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_0_20 = _zz_rotScorer_rotScores_0_2;
   assign _zz_rotScorer_rotScores_0_19 = {3'd0, _zz_rotScorer_rotScores_0_20};
-  assign _zz_rotScorer_rotScores_0_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_0_22 = _zz_rotScorer_rotScores_0_3;
   assign _zz_rotScorer_rotScores_0_21 = {3'd0, _zz_rotScorer_rotScores_0_22};
-  assign _zz_rotScorer_rotScores_1 = (_zz_rotScorer_rotScores_1_1 + _zz_rotScorer_rotScores_1_19);
-  assign _zz_rotScorer_rotScores_1_1 = (_zz_rotScorer_rotScores_1_2 + _zz_rotScorer_rotScores_1_17);
-  assign _zz_rotScorer_rotScores_1_2 = (_zz_rotScorer_rotScores_1_3 + _zz_rotScorer_rotScores_1_15);
-  assign _zz_rotScorer_rotScores_1_3 = (_zz_rotScorer_rotScores_1_4 + _zz_rotScorer_rotScores_1_13);
-  assign _zz_rotScorer_rotScores_1_4 = (_zz_rotScorer_rotScores_1_5 + _zz_rotScorer_rotScores_1_11);
-  assign _zz_rotScorer_rotScores_1_5 = (_zz_rotScorer_rotScores_1_6 + _zz_rotScorer_rotScores_1_9);
-  assign _zz_rotScorer_rotScores_1_6 = (4'b0000 + _zz_rotScorer_rotScores_1_7);
-  assign _zz_rotScorer_rotScores_1_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_1);
-  assign _zz_rotScorer_rotScores_1_7 = {3'd0, _zz_rotScorer_rotScores_1_8};
-  assign _zz_rotScorer_rotScores_1_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_2);
-  assign _zz_rotScorer_rotScores_1_9 = {3'd0, _zz_rotScorer_rotScores_1_10};
-  assign _zz_rotScorer_rotScores_1_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_3);
-  assign _zz_rotScorer_rotScores_1_11 = {3'd0, _zz_rotScorer_rotScores_1_12};
-  assign _zz_rotScorer_rotScores_1_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_4);
-  assign _zz_rotScorer_rotScores_1_13 = {3'd0, _zz_rotScorer_rotScores_1_14};
-  assign _zz_rotScorer_rotScores_1_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_0_24 = _zz_rotScorer_rotScores_0_4;
+  assign _zz_rotScorer_rotScores_0_23 = {3'd0, _zz_rotScorer_rotScores_0_24};
+  assign _zz_rotScorer_rotScores_0_26 = _zz_rotScorer_rotScores_0_5;
+  assign _zz_rotScorer_rotScores_0_25 = {3'd0, _zz_rotScorer_rotScores_0_26};
+  assign _zz_rotScorer_rotScores_0_28 = _zz_rotScorer_rotScores_0_6;
+  assign _zz_rotScorer_rotScores_0_27 = {3'd0, _zz_rotScorer_rotScores_0_28};
+  assign _zz_rotScorer_rotScores_0_30 = _zz_rotScorer_rotScores_0_7;
+  assign _zz_rotScorer_rotScores_0_29 = {3'd0, _zz_rotScorer_rotScores_0_30};
+  assign _zz_rotScorer_rotScores_1_8 = (_zz_rotScorer_rotScores_1_9 + _zz_rotScorer_rotScores_1_27);
+  assign _zz_rotScorer_rotScores_1_9 = (_zz_rotScorer_rotScores_1_10 + _zz_rotScorer_rotScores_1_25);
+  assign _zz_rotScorer_rotScores_1_10 = (_zz_rotScorer_rotScores_1_11 + _zz_rotScorer_rotScores_1_23);
+  assign _zz_rotScorer_rotScores_1_11 = (_zz_rotScorer_rotScores_1_12 + _zz_rotScorer_rotScores_1_21);
+  assign _zz_rotScorer_rotScores_1_12 = (_zz_rotScorer_rotScores_1_13 + _zz_rotScorer_rotScores_1_19);
+  assign _zz_rotScorer_rotScores_1_13 = (_zz_rotScorer_rotScores_1_14 + _zz_rotScorer_rotScores_1_17);
+  assign _zz_rotScorer_rotScores_1_14 = (4'b0000 + _zz_rotScorer_rotScores_1_15);
+  assign _zz_rotScorer_rotScores_1_16 = _zz_rotScorer_rotScores_1;
   assign _zz_rotScorer_rotScores_1_15 = {3'd0, _zz_rotScorer_rotScores_1_16};
-  assign _zz_rotScorer_rotScores_1_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_1_18 = _zz_rotScorer_rotScores_1_1;
   assign _zz_rotScorer_rotScores_1_17 = {3'd0, _zz_rotScorer_rotScores_1_18};
-  assign _zz_rotScorer_rotScores_1_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_1_20 = _zz_rotScorer_rotScores_1_2;
   assign _zz_rotScorer_rotScores_1_19 = {3'd0, _zz_rotScorer_rotScores_1_20};
-  assign _zz_rotScorer_rotScores_1_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_1_22 = _zz_rotScorer_rotScores_1_3;
   assign _zz_rotScorer_rotScores_1_21 = {3'd0, _zz_rotScorer_rotScores_1_22};
-  assign _zz_rotScorer_rotScores_2 = (_zz_rotScorer_rotScores_2_1 + _zz_rotScorer_rotScores_2_19);
-  assign _zz_rotScorer_rotScores_2_1 = (_zz_rotScorer_rotScores_2_2 + _zz_rotScorer_rotScores_2_17);
-  assign _zz_rotScorer_rotScores_2_2 = (_zz_rotScorer_rotScores_2_3 + _zz_rotScorer_rotScores_2_15);
-  assign _zz_rotScorer_rotScores_2_3 = (_zz_rotScorer_rotScores_2_4 + _zz_rotScorer_rotScores_2_13);
-  assign _zz_rotScorer_rotScores_2_4 = (_zz_rotScorer_rotScores_2_5 + _zz_rotScorer_rotScores_2_11);
-  assign _zz_rotScorer_rotScores_2_5 = (_zz_rotScorer_rotScores_2_6 + _zz_rotScorer_rotScores_2_9);
-  assign _zz_rotScorer_rotScores_2_6 = (4'b0000 + _zz_rotScorer_rotScores_2_7);
-  assign _zz_rotScorer_rotScores_2_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_2);
-  assign _zz_rotScorer_rotScores_2_7 = {3'd0, _zz_rotScorer_rotScores_2_8};
-  assign _zz_rotScorer_rotScores_2_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_3);
-  assign _zz_rotScorer_rotScores_2_9 = {3'd0, _zz_rotScorer_rotScores_2_10};
-  assign _zz_rotScorer_rotScores_2_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_4);
-  assign _zz_rotScorer_rotScores_2_11 = {3'd0, _zz_rotScorer_rotScores_2_12};
-  assign _zz_rotScorer_rotScores_2_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_5);
-  assign _zz_rotScorer_rotScores_2_13 = {3'd0, _zz_rotScorer_rotScores_2_14};
-  assign _zz_rotScorer_rotScores_2_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_1_24 = _zz_rotScorer_rotScores_1_4;
+  assign _zz_rotScorer_rotScores_1_23 = {3'd0, _zz_rotScorer_rotScores_1_24};
+  assign _zz_rotScorer_rotScores_1_26 = _zz_rotScorer_rotScores_1_5;
+  assign _zz_rotScorer_rotScores_1_25 = {3'd0, _zz_rotScorer_rotScores_1_26};
+  assign _zz_rotScorer_rotScores_1_28 = _zz_rotScorer_rotScores_1_6;
+  assign _zz_rotScorer_rotScores_1_27 = {3'd0, _zz_rotScorer_rotScores_1_28};
+  assign _zz_rotScorer_rotScores_1_30 = _zz_rotScorer_rotScores_1_7;
+  assign _zz_rotScorer_rotScores_1_29 = {3'd0, _zz_rotScorer_rotScores_1_30};
+  assign _zz_rotScorer_rotScores_2_8 = (_zz_rotScorer_rotScores_2_9 + _zz_rotScorer_rotScores_2_27);
+  assign _zz_rotScorer_rotScores_2_9 = (_zz_rotScorer_rotScores_2_10 + _zz_rotScorer_rotScores_2_25);
+  assign _zz_rotScorer_rotScores_2_10 = (_zz_rotScorer_rotScores_2_11 + _zz_rotScorer_rotScores_2_23);
+  assign _zz_rotScorer_rotScores_2_11 = (_zz_rotScorer_rotScores_2_12 + _zz_rotScorer_rotScores_2_21);
+  assign _zz_rotScorer_rotScores_2_12 = (_zz_rotScorer_rotScores_2_13 + _zz_rotScorer_rotScores_2_19);
+  assign _zz_rotScorer_rotScores_2_13 = (_zz_rotScorer_rotScores_2_14 + _zz_rotScorer_rotScores_2_17);
+  assign _zz_rotScorer_rotScores_2_14 = (4'b0000 + _zz_rotScorer_rotScores_2_15);
+  assign _zz_rotScorer_rotScores_2_16 = _zz_rotScorer_rotScores_2;
   assign _zz_rotScorer_rotScores_2_15 = {3'd0, _zz_rotScorer_rotScores_2_16};
-  assign _zz_rotScorer_rotScores_2_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_2_18 = _zz_rotScorer_rotScores_2_1;
   assign _zz_rotScorer_rotScores_2_17 = {3'd0, _zz_rotScorer_rotScores_2_18};
-  assign _zz_rotScorer_rotScores_2_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_2_20 = _zz_rotScorer_rotScores_2_2;
   assign _zz_rotScorer_rotScores_2_19 = {3'd0, _zz_rotScorer_rotScores_2_20};
-  assign _zz_rotScorer_rotScores_2_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_2_22 = _zz_rotScorer_rotScores_2_3;
   assign _zz_rotScorer_rotScores_2_21 = {3'd0, _zz_rotScorer_rotScores_2_22};
-  assign _zz_rotScorer_rotScores_3 = (_zz_rotScorer_rotScores_3_1 + _zz_rotScorer_rotScores_3_19);
-  assign _zz_rotScorer_rotScores_3_1 = (_zz_rotScorer_rotScores_3_2 + _zz_rotScorer_rotScores_3_17);
-  assign _zz_rotScorer_rotScores_3_2 = (_zz_rotScorer_rotScores_3_3 + _zz_rotScorer_rotScores_3_15);
-  assign _zz_rotScorer_rotScores_3_3 = (_zz_rotScorer_rotScores_3_4 + _zz_rotScorer_rotScores_3_13);
-  assign _zz_rotScorer_rotScores_3_4 = (_zz_rotScorer_rotScores_3_5 + _zz_rotScorer_rotScores_3_11);
-  assign _zz_rotScorer_rotScores_3_5 = (_zz_rotScorer_rotScores_3_6 + _zz_rotScorer_rotScores_3_9);
-  assign _zz_rotScorer_rotScores_3_6 = (4'b0000 + _zz_rotScorer_rotScores_3_7);
-  assign _zz_rotScorer_rotScores_3_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_3);
-  assign _zz_rotScorer_rotScores_3_7 = {3'd0, _zz_rotScorer_rotScores_3_8};
-  assign _zz_rotScorer_rotScores_3_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_4);
-  assign _zz_rotScorer_rotScores_3_9 = {3'd0, _zz_rotScorer_rotScores_3_10};
-  assign _zz_rotScorer_rotScores_3_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_5);
-  assign _zz_rotScorer_rotScores_3_11 = {3'd0, _zz_rotScorer_rotScores_3_12};
-  assign _zz_rotScorer_rotScores_3_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_6);
-  assign _zz_rotScorer_rotScores_3_13 = {3'd0, _zz_rotScorer_rotScores_3_14};
-  assign _zz_rotScorer_rotScores_3_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_2_24 = _zz_rotScorer_rotScores_2_4;
+  assign _zz_rotScorer_rotScores_2_23 = {3'd0, _zz_rotScorer_rotScores_2_24};
+  assign _zz_rotScorer_rotScores_2_26 = _zz_rotScorer_rotScores_2_5;
+  assign _zz_rotScorer_rotScores_2_25 = {3'd0, _zz_rotScorer_rotScores_2_26};
+  assign _zz_rotScorer_rotScores_2_28 = _zz_rotScorer_rotScores_2_6;
+  assign _zz_rotScorer_rotScores_2_27 = {3'd0, _zz_rotScorer_rotScores_2_28};
+  assign _zz_rotScorer_rotScores_2_30 = _zz_rotScorer_rotScores_2_7;
+  assign _zz_rotScorer_rotScores_2_29 = {3'd0, _zz_rotScorer_rotScores_2_30};
+  assign _zz_rotScorer_rotScores_3_8 = (_zz_rotScorer_rotScores_3_9 + _zz_rotScorer_rotScores_3_27);
+  assign _zz_rotScorer_rotScores_3_9 = (_zz_rotScorer_rotScores_3_10 + _zz_rotScorer_rotScores_3_25);
+  assign _zz_rotScorer_rotScores_3_10 = (_zz_rotScorer_rotScores_3_11 + _zz_rotScorer_rotScores_3_23);
+  assign _zz_rotScorer_rotScores_3_11 = (_zz_rotScorer_rotScores_3_12 + _zz_rotScorer_rotScores_3_21);
+  assign _zz_rotScorer_rotScores_3_12 = (_zz_rotScorer_rotScores_3_13 + _zz_rotScorer_rotScores_3_19);
+  assign _zz_rotScorer_rotScores_3_13 = (_zz_rotScorer_rotScores_3_14 + _zz_rotScorer_rotScores_3_17);
+  assign _zz_rotScorer_rotScores_3_14 = (4'b0000 + _zz_rotScorer_rotScores_3_15);
+  assign _zz_rotScorer_rotScores_3_16 = _zz_rotScorer_rotScores_3;
   assign _zz_rotScorer_rotScores_3_15 = {3'd0, _zz_rotScorer_rotScores_3_16};
-  assign _zz_rotScorer_rotScores_3_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_3_18 = _zz_rotScorer_rotScores_3_1;
   assign _zz_rotScorer_rotScores_3_17 = {3'd0, _zz_rotScorer_rotScores_3_18};
-  assign _zz_rotScorer_rotScores_3_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_3_20 = _zz_rotScorer_rotScores_3_2;
   assign _zz_rotScorer_rotScores_3_19 = {3'd0, _zz_rotScorer_rotScores_3_20};
-  assign _zz_rotScorer_rotScores_3_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_3_22 = _zz_rotScorer_rotScores_3_3;
   assign _zz_rotScorer_rotScores_3_21 = {3'd0, _zz_rotScorer_rotScores_3_22};
-  assign _zz_rotScorer_rotScores_4 = (_zz_rotScorer_rotScores_4_1 + _zz_rotScorer_rotScores_4_19);
-  assign _zz_rotScorer_rotScores_4_1 = (_zz_rotScorer_rotScores_4_2 + _zz_rotScorer_rotScores_4_17);
-  assign _zz_rotScorer_rotScores_4_2 = (_zz_rotScorer_rotScores_4_3 + _zz_rotScorer_rotScores_4_15);
-  assign _zz_rotScorer_rotScores_4_3 = (_zz_rotScorer_rotScores_4_4 + _zz_rotScorer_rotScores_4_13);
-  assign _zz_rotScorer_rotScores_4_4 = (_zz_rotScorer_rotScores_4_5 + _zz_rotScorer_rotScores_4_11);
-  assign _zz_rotScorer_rotScores_4_5 = (_zz_rotScorer_rotScores_4_6 + _zz_rotScorer_rotScores_4_9);
-  assign _zz_rotScorer_rotScores_4_6 = (4'b0000 + _zz_rotScorer_rotScores_4_7);
-  assign _zz_rotScorer_rotScores_4_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_4);
-  assign _zz_rotScorer_rotScores_4_7 = {3'd0, _zz_rotScorer_rotScores_4_8};
-  assign _zz_rotScorer_rotScores_4_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_5);
-  assign _zz_rotScorer_rotScores_4_9 = {3'd0, _zz_rotScorer_rotScores_4_10};
-  assign _zz_rotScorer_rotScores_4_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_6);
-  assign _zz_rotScorer_rotScores_4_11 = {3'd0, _zz_rotScorer_rotScores_4_12};
-  assign _zz_rotScorer_rotScores_4_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_7);
-  assign _zz_rotScorer_rotScores_4_13 = {3'd0, _zz_rotScorer_rotScores_4_14};
-  assign _zz_rotScorer_rotScores_4_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_3_24 = _zz_rotScorer_rotScores_3_4;
+  assign _zz_rotScorer_rotScores_3_23 = {3'd0, _zz_rotScorer_rotScores_3_24};
+  assign _zz_rotScorer_rotScores_3_26 = _zz_rotScorer_rotScores_3_5;
+  assign _zz_rotScorer_rotScores_3_25 = {3'd0, _zz_rotScorer_rotScores_3_26};
+  assign _zz_rotScorer_rotScores_3_28 = _zz_rotScorer_rotScores_3_6;
+  assign _zz_rotScorer_rotScores_3_27 = {3'd0, _zz_rotScorer_rotScores_3_28};
+  assign _zz_rotScorer_rotScores_3_30 = _zz_rotScorer_rotScores_3_7;
+  assign _zz_rotScorer_rotScores_3_29 = {3'd0, _zz_rotScorer_rotScores_3_30};
+  assign _zz_rotScorer_rotScores_4_8 = (_zz_rotScorer_rotScores_4_9 + _zz_rotScorer_rotScores_4_27);
+  assign _zz_rotScorer_rotScores_4_9 = (_zz_rotScorer_rotScores_4_10 + _zz_rotScorer_rotScores_4_25);
+  assign _zz_rotScorer_rotScores_4_10 = (_zz_rotScorer_rotScores_4_11 + _zz_rotScorer_rotScores_4_23);
+  assign _zz_rotScorer_rotScores_4_11 = (_zz_rotScorer_rotScores_4_12 + _zz_rotScorer_rotScores_4_21);
+  assign _zz_rotScorer_rotScores_4_12 = (_zz_rotScorer_rotScores_4_13 + _zz_rotScorer_rotScores_4_19);
+  assign _zz_rotScorer_rotScores_4_13 = (_zz_rotScorer_rotScores_4_14 + _zz_rotScorer_rotScores_4_17);
+  assign _zz_rotScorer_rotScores_4_14 = (4'b0000 + _zz_rotScorer_rotScores_4_15);
+  assign _zz_rotScorer_rotScores_4_16 = _zz_rotScorer_rotScores_4;
   assign _zz_rotScorer_rotScores_4_15 = {3'd0, _zz_rotScorer_rotScores_4_16};
-  assign _zz_rotScorer_rotScores_4_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_4_18 = _zz_rotScorer_rotScores_4_1;
   assign _zz_rotScorer_rotScores_4_17 = {3'd0, _zz_rotScorer_rotScores_4_18};
-  assign _zz_rotScorer_rotScores_4_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_4_20 = _zz_rotScorer_rotScores_4_2;
   assign _zz_rotScorer_rotScores_4_19 = {3'd0, _zz_rotScorer_rotScores_4_20};
-  assign _zz_rotScorer_rotScores_4_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_4_22 = _zz_rotScorer_rotScores_4_3;
   assign _zz_rotScorer_rotScores_4_21 = {3'd0, _zz_rotScorer_rotScores_4_22};
-  assign _zz_rotScorer_rotScores_5 = (_zz_rotScorer_rotScores_5_1 + _zz_rotScorer_rotScores_5_19);
-  assign _zz_rotScorer_rotScores_5_1 = (_zz_rotScorer_rotScores_5_2 + _zz_rotScorer_rotScores_5_17);
-  assign _zz_rotScorer_rotScores_5_2 = (_zz_rotScorer_rotScores_5_3 + _zz_rotScorer_rotScores_5_15);
-  assign _zz_rotScorer_rotScores_5_3 = (_zz_rotScorer_rotScores_5_4 + _zz_rotScorer_rotScores_5_13);
-  assign _zz_rotScorer_rotScores_5_4 = (_zz_rotScorer_rotScores_5_5 + _zz_rotScorer_rotScores_5_11);
-  assign _zz_rotScorer_rotScores_5_5 = (_zz_rotScorer_rotScores_5_6 + _zz_rotScorer_rotScores_5_9);
-  assign _zz_rotScorer_rotScores_5_6 = (4'b0000 + _zz_rotScorer_rotScores_5_7);
-  assign _zz_rotScorer_rotScores_5_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_5);
-  assign _zz_rotScorer_rotScores_5_7 = {3'd0, _zz_rotScorer_rotScores_5_8};
-  assign _zz_rotScorer_rotScores_5_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_6);
-  assign _zz_rotScorer_rotScores_5_9 = {3'd0, _zz_rotScorer_rotScores_5_10};
-  assign _zz_rotScorer_rotScores_5_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_7);
-  assign _zz_rotScorer_rotScores_5_11 = {3'd0, _zz_rotScorer_rotScores_5_12};
-  assign _zz_rotScorer_rotScores_5_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_0);
-  assign _zz_rotScorer_rotScores_5_13 = {3'd0, _zz_rotScorer_rotScores_5_14};
-  assign _zz_rotScorer_rotScores_5_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_4_24 = _zz_rotScorer_rotScores_4_4;
+  assign _zz_rotScorer_rotScores_4_23 = {3'd0, _zz_rotScorer_rotScores_4_24};
+  assign _zz_rotScorer_rotScores_4_26 = _zz_rotScorer_rotScores_4_5;
+  assign _zz_rotScorer_rotScores_4_25 = {3'd0, _zz_rotScorer_rotScores_4_26};
+  assign _zz_rotScorer_rotScores_4_28 = _zz_rotScorer_rotScores_4_6;
+  assign _zz_rotScorer_rotScores_4_27 = {3'd0, _zz_rotScorer_rotScores_4_28};
+  assign _zz_rotScorer_rotScores_4_30 = _zz_rotScorer_rotScores_4_7;
+  assign _zz_rotScorer_rotScores_4_29 = {3'd0, _zz_rotScorer_rotScores_4_30};
+  assign _zz_rotScorer_rotScores_5_8 = (_zz_rotScorer_rotScores_5_9 + _zz_rotScorer_rotScores_5_27);
+  assign _zz_rotScorer_rotScores_5_9 = (_zz_rotScorer_rotScores_5_10 + _zz_rotScorer_rotScores_5_25);
+  assign _zz_rotScorer_rotScores_5_10 = (_zz_rotScorer_rotScores_5_11 + _zz_rotScorer_rotScores_5_23);
+  assign _zz_rotScorer_rotScores_5_11 = (_zz_rotScorer_rotScores_5_12 + _zz_rotScorer_rotScores_5_21);
+  assign _zz_rotScorer_rotScores_5_12 = (_zz_rotScorer_rotScores_5_13 + _zz_rotScorer_rotScores_5_19);
+  assign _zz_rotScorer_rotScores_5_13 = (_zz_rotScorer_rotScores_5_14 + _zz_rotScorer_rotScores_5_17);
+  assign _zz_rotScorer_rotScores_5_14 = (4'b0000 + _zz_rotScorer_rotScores_5_15);
+  assign _zz_rotScorer_rotScores_5_16 = _zz_rotScorer_rotScores_5;
   assign _zz_rotScorer_rotScores_5_15 = {3'd0, _zz_rotScorer_rotScores_5_16};
-  assign _zz_rotScorer_rotScores_5_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_5_18 = _zz_rotScorer_rotScores_5_1;
   assign _zz_rotScorer_rotScores_5_17 = {3'd0, _zz_rotScorer_rotScores_5_18};
-  assign _zz_rotScorer_rotScores_5_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_5_20 = _zz_rotScorer_rotScores_5_2;
   assign _zz_rotScorer_rotScores_5_19 = {3'd0, _zz_rotScorer_rotScores_5_20};
-  assign _zz_rotScorer_rotScores_5_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_5_22 = _zz_rotScorer_rotScores_5_3;
   assign _zz_rotScorer_rotScores_5_21 = {3'd0, _zz_rotScorer_rotScores_5_22};
-  assign _zz_rotScorer_rotScores_6 = (_zz_rotScorer_rotScores_6_1 + _zz_rotScorer_rotScores_6_19);
-  assign _zz_rotScorer_rotScores_6_1 = (_zz_rotScorer_rotScores_6_2 + _zz_rotScorer_rotScores_6_17);
-  assign _zz_rotScorer_rotScores_6_2 = (_zz_rotScorer_rotScores_6_3 + _zz_rotScorer_rotScores_6_15);
-  assign _zz_rotScorer_rotScores_6_3 = (_zz_rotScorer_rotScores_6_4 + _zz_rotScorer_rotScores_6_13);
-  assign _zz_rotScorer_rotScores_6_4 = (_zz_rotScorer_rotScores_6_5 + _zz_rotScorer_rotScores_6_11);
-  assign _zz_rotScorer_rotScores_6_5 = (_zz_rotScorer_rotScores_6_6 + _zz_rotScorer_rotScores_6_9);
-  assign _zz_rotScorer_rotScores_6_6 = (4'b0000 + _zz_rotScorer_rotScores_6_7);
-  assign _zz_rotScorer_rotScores_6_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_6);
-  assign _zz_rotScorer_rotScores_6_7 = {3'd0, _zz_rotScorer_rotScores_6_8};
-  assign _zz_rotScorer_rotScores_6_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_7);
-  assign _zz_rotScorer_rotScores_6_9 = {3'd0, _zz_rotScorer_rotScores_6_10};
-  assign _zz_rotScorer_rotScores_6_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_0);
-  assign _zz_rotScorer_rotScores_6_11 = {3'd0, _zz_rotScorer_rotScores_6_12};
-  assign _zz_rotScorer_rotScores_6_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_1);
-  assign _zz_rotScorer_rotScores_6_13 = {3'd0, _zz_rotScorer_rotScores_6_14};
-  assign _zz_rotScorer_rotScores_6_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_5_24 = _zz_rotScorer_rotScores_5_4;
+  assign _zz_rotScorer_rotScores_5_23 = {3'd0, _zz_rotScorer_rotScores_5_24};
+  assign _zz_rotScorer_rotScores_5_26 = _zz_rotScorer_rotScores_5_5;
+  assign _zz_rotScorer_rotScores_5_25 = {3'd0, _zz_rotScorer_rotScores_5_26};
+  assign _zz_rotScorer_rotScores_5_28 = _zz_rotScorer_rotScores_5_6;
+  assign _zz_rotScorer_rotScores_5_27 = {3'd0, _zz_rotScorer_rotScores_5_28};
+  assign _zz_rotScorer_rotScores_5_30 = _zz_rotScorer_rotScores_5_7;
+  assign _zz_rotScorer_rotScores_5_29 = {3'd0, _zz_rotScorer_rotScores_5_30};
+  assign _zz_rotScorer_rotScores_6_8 = (_zz_rotScorer_rotScores_6_9 + _zz_rotScorer_rotScores_6_27);
+  assign _zz_rotScorer_rotScores_6_9 = (_zz_rotScorer_rotScores_6_10 + _zz_rotScorer_rotScores_6_25);
+  assign _zz_rotScorer_rotScores_6_10 = (_zz_rotScorer_rotScores_6_11 + _zz_rotScorer_rotScores_6_23);
+  assign _zz_rotScorer_rotScores_6_11 = (_zz_rotScorer_rotScores_6_12 + _zz_rotScorer_rotScores_6_21);
+  assign _zz_rotScorer_rotScores_6_12 = (_zz_rotScorer_rotScores_6_13 + _zz_rotScorer_rotScores_6_19);
+  assign _zz_rotScorer_rotScores_6_13 = (_zz_rotScorer_rotScores_6_14 + _zz_rotScorer_rotScores_6_17);
+  assign _zz_rotScorer_rotScores_6_14 = (4'b0000 + _zz_rotScorer_rotScores_6_15);
+  assign _zz_rotScorer_rotScores_6_16 = _zz_rotScorer_rotScores_6;
   assign _zz_rotScorer_rotScores_6_15 = {3'd0, _zz_rotScorer_rotScores_6_16};
-  assign _zz_rotScorer_rotScores_6_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_6_18 = _zz_rotScorer_rotScores_6_1;
   assign _zz_rotScorer_rotScores_6_17 = {3'd0, _zz_rotScorer_rotScores_6_18};
-  assign _zz_rotScorer_rotScores_6_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_6_20 = _zz_rotScorer_rotScores_6_2;
   assign _zz_rotScorer_rotScores_6_19 = {3'd0, _zz_rotScorer_rotScores_6_20};
-  assign _zz_rotScorer_rotScores_6_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_6_22 = _zz_rotScorer_rotScores_6_3;
   assign _zz_rotScorer_rotScores_6_21 = {3'd0, _zz_rotScorer_rotScores_6_22};
-  assign _zz_rotScorer_rotScores_7 = (_zz_rotScorer_rotScores_7_1 + _zz_rotScorer_rotScores_7_19);
-  assign _zz_rotScorer_rotScores_7_1 = (_zz_rotScorer_rotScores_7_2 + _zz_rotScorer_rotScores_7_17);
-  assign _zz_rotScorer_rotScores_7_2 = (_zz_rotScorer_rotScores_7_3 + _zz_rotScorer_rotScores_7_15);
-  assign _zz_rotScorer_rotScores_7_3 = (_zz_rotScorer_rotScores_7_4 + _zz_rotScorer_rotScores_7_13);
-  assign _zz_rotScorer_rotScores_7_4 = (_zz_rotScorer_rotScores_7_5 + _zz_rotScorer_rotScores_7_11);
-  assign _zz_rotScorer_rotScores_7_5 = (_zz_rotScorer_rotScores_7_6 + _zz_rotScorer_rotScores_7_9);
-  assign _zz_rotScorer_rotScores_7_6 = (4'b0000 + _zz_rotScorer_rotScores_7_7);
-  assign _zz_rotScorer_rotScores_7_8 = (rotScorer_latchBeats_0 == rotScorer_patBeats_7);
-  assign _zz_rotScorer_rotScores_7_7 = {3'd0, _zz_rotScorer_rotScores_7_8};
-  assign _zz_rotScorer_rotScores_7_10 = (rotScorer_latchBeats_1 == rotScorer_patBeats_0);
-  assign _zz_rotScorer_rotScores_7_9 = {3'd0, _zz_rotScorer_rotScores_7_10};
-  assign _zz_rotScorer_rotScores_7_12 = (rotScorer_latchBeats_2 == rotScorer_patBeats_1);
-  assign _zz_rotScorer_rotScores_7_11 = {3'd0, _zz_rotScorer_rotScores_7_12};
-  assign _zz_rotScorer_rotScores_7_14 = (rotScorer_latchBeats_3 == rotScorer_patBeats_2);
-  assign _zz_rotScorer_rotScores_7_13 = {3'd0, _zz_rotScorer_rotScores_7_14};
-  assign _zz_rotScorer_rotScores_7_16 = (rotScorer_latchBeats_4 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_6_24 = _zz_rotScorer_rotScores_6_4;
+  assign _zz_rotScorer_rotScores_6_23 = {3'd0, _zz_rotScorer_rotScores_6_24};
+  assign _zz_rotScorer_rotScores_6_26 = _zz_rotScorer_rotScores_6_5;
+  assign _zz_rotScorer_rotScores_6_25 = {3'd0, _zz_rotScorer_rotScores_6_26};
+  assign _zz_rotScorer_rotScores_6_28 = _zz_rotScorer_rotScores_6_6;
+  assign _zz_rotScorer_rotScores_6_27 = {3'd0, _zz_rotScorer_rotScores_6_28};
+  assign _zz_rotScorer_rotScores_6_30 = _zz_rotScorer_rotScores_6_7;
+  assign _zz_rotScorer_rotScores_6_29 = {3'd0, _zz_rotScorer_rotScores_6_30};
+  assign _zz_rotScorer_rotScores_7_8 = (_zz_rotScorer_rotScores_7_9 + _zz_rotScorer_rotScores_7_27);
+  assign _zz_rotScorer_rotScores_7_9 = (_zz_rotScorer_rotScores_7_10 + _zz_rotScorer_rotScores_7_25);
+  assign _zz_rotScorer_rotScores_7_10 = (_zz_rotScorer_rotScores_7_11 + _zz_rotScorer_rotScores_7_23);
+  assign _zz_rotScorer_rotScores_7_11 = (_zz_rotScorer_rotScores_7_12 + _zz_rotScorer_rotScores_7_21);
+  assign _zz_rotScorer_rotScores_7_12 = (_zz_rotScorer_rotScores_7_13 + _zz_rotScorer_rotScores_7_19);
+  assign _zz_rotScorer_rotScores_7_13 = (_zz_rotScorer_rotScores_7_14 + _zz_rotScorer_rotScores_7_17);
+  assign _zz_rotScorer_rotScores_7_14 = (4'b0000 + _zz_rotScorer_rotScores_7_15);
+  assign _zz_rotScorer_rotScores_7_16 = _zz_rotScorer_rotScores_7;
   assign _zz_rotScorer_rotScores_7_15 = {3'd0, _zz_rotScorer_rotScores_7_16};
-  assign _zz_rotScorer_rotScores_7_18 = (rotScorer_latchBeats_5 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_7_18 = _zz_rotScorer_rotScores_7_1;
   assign _zz_rotScorer_rotScores_7_17 = {3'd0, _zz_rotScorer_rotScores_7_18};
-  assign _zz_rotScorer_rotScores_7_20 = (rotScorer_latchBeats_6 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_7_20 = _zz_rotScorer_rotScores_7_2;
   assign _zz_rotScorer_rotScores_7_19 = {3'd0, _zz_rotScorer_rotScores_7_20};
-  assign _zz_rotScorer_rotScores_7_22 = (rotScorer_latchBeats_7 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_7_22 = _zz_rotScorer_rotScores_7_3;
   assign _zz_rotScorer_rotScores_7_21 = {3'd0, _zz_rotScorer_rotScores_7_22};
+  assign _zz_rotScorer_rotScores_7_24 = _zz_rotScorer_rotScores_7_4;
+  assign _zz_rotScorer_rotScores_7_23 = {3'd0, _zz_rotScorer_rotScores_7_24};
+  assign _zz_rotScorer_rotScores_7_26 = _zz_rotScorer_rotScores_7_5;
+  assign _zz_rotScorer_rotScores_7_25 = {3'd0, _zz_rotScorer_rotScores_7_26};
+  assign _zz_rotScorer_rotScores_7_28 = _zz_rotScorer_rotScores_7_6;
+  assign _zz_rotScorer_rotScores_7_27 = {3'd0, _zz_rotScorer_rotScores_7_28};
+  assign _zz_rotScorer_rotScores_7_30 = _zz_rotScorer_rotScores_7_7;
+  assign _zz_rotScorer_rotScores_7_29 = {3'd0, _zz_rotScorer_rotScores_7_30};
   assign _zz_rdCyc_1 = rclkpos;
   assign _zz_rdCyc = {5'd0, _zz_rdCyc_1};
   assign _zz_rotSplit = (bestRot != 3'b000);
-  assign _zz_when_Ddr3ControllerCore_l406 = (rdCyc + 7'h07);
-  assign _zz_when_Ddr3ControllerCore_l410 = (_zz_when_Ddr3ControllerCore_l410_1 + _zz_when_Ddr3ControllerCore_l410_3);
-  assign _zz_when_Ddr3ControllerCore_l410_1 = (_zz_when_Ddr3ControllerCore_l410_2 + rotSplit);
-  assign _zz_when_Ddr3ControllerCore_l410_2 = (rdCyc + 7'h07);
-  assign _zz_when_Ddr3ControllerCore_l410_3 = {1'd0, rdExtraCnt};
-  assign _zz_when_Ddr3ControllerCore_l410_4 = (_zz_when_Ddr3ControllerCore_l410_5 + _zz_when_Ddr3ControllerCore_l410_6);
-  assign _zz_when_Ddr3ControllerCore_l410_5 = (7'h0a + rotSplit);
-  assign _zz_when_Ddr3ControllerCore_l410_6 = {1'd0, rdExtraCnt};
+  assign _zz_when_Ddr3ControllerCore_l436 = (rdCyc + 7'h07);
+  assign _zz_when_Ddr3ControllerCore_l441 = (_zz_when_Ddr3ControllerCore_l441_1 + _zz_when_Ddr3ControllerCore_l441_3);
+  assign _zz_when_Ddr3ControllerCore_l441_1 = (_zz_when_Ddr3ControllerCore_l441_2 + rotSplit);
+  assign _zz_when_Ddr3ControllerCore_l441_2 = (rdCyc + 7'h07);
+  assign _zz_when_Ddr3ControllerCore_l441_3 = {1'd0, rdExtraCnt};
+  assign _zz_when_Ddr3ControllerCore_l441_4 = (_zz_when_Ddr3ControllerCore_l441_5 + _zz_when_Ddr3ControllerCore_l441_6);
+  assign _zz_when_Ddr3ControllerCore_l441_5 = (7'h0a + rotSplit);
+  assign _zz_when_Ddr3ControllerCore_l441_6 = {1'd0, rdExtraCnt};
   assign _zz_cycle_1 = (cycle + 7'h01);
   assign _zz_tick_counter = (tick_counter - 17'h00001);
   assign _zz_A_0_1 = MR2[12 : 0];
@@ -9215,17 +10094,17 @@ module Ddr3ControllerCore (
   assign _zz_A_0_6 = 1'b1;
   assign _zz_A_0_5 = {13'd0, _zz_A_0_6};
   assign _zz_A_0_7 = _zz_A_0[12 : 0];
+  assign _zz__zz_when_Ddr3ControllerCore_l577 = (wlVoteCnt + _zz__zz_when_Ddr3ControllerCore_l577_1);
+  assign _zz__zz_when_Ddr3ControllerCore_l577_2 = when_Ddr3ControllerCore_l612;
+  assign _zz__zz_when_Ddr3ControllerCore_l577_1 = {2'd0, _zz__zz_when_Ddr3ControllerCore_l577_2};
   assign _zz_A_0_8 = MR1[12 : 0];
-  assign _zz_wstep = (wstep + 8'h01);
-  assign _zz_wstep_2 = ($signed(_zz_wstep_3) + $signed(9'h0));
-  assign _zz_wstep_1 = _zz_wstep_2[7 : 0];
-  assign _zz_wstep_3 = _zz_wstep_4;
-  assign _zz_wstep_5 = wstep;
-  assign _zz_wstep_4 = {1'd0, _zz_wstep_5};
+  assign _zz_wstep_2 = (wstep + 8'h01);
+  assign _zz_wstep_4 = ($signed(_zz_wstep_5) + $signed(9'h0));
+  assign _zz_wstep_3 = _zz_wstep_4[7 : 0];
+  assign _zz_wstep_5 = _zz_wstep_6;
+  assign _zz_wstep_7 = wstep;
+  assign _zz_wstep_6 = {1'd0, _zz_wstep_7};
   assign _zz_A_0_9 = MR1[12 : 0];
-  assign _zz_when_Ddr3ControllerCore_l554 = (wlVoteCnt + _zz_when_Ddr3ControllerCore_l554_1);
-  assign _zz_when_Ddr3ControllerCore_l554_2 = when_Ddr3ControllerCore_l576;
-  assign _zz_when_Ddr3ControllerCore_l554_1 = {2'd0, _zz_when_Ddr3ControllerCore_l554_2};
   assign _zz_A_0_10 = MR2_RTT_WR[12 : 0];
   assign _zz_A_0_11 = 1'b0;
   assign _zz_A_2_3 = 1'b1;
@@ -9237,10 +10116,22 @@ module Ddr3ControllerCore (
   assign _zz_A_0_13 = 1'b0;
   assign _zz_rclksel = (rclksel + 3'b001);
   assign _zz_rclkpos_1 = (rclkpos + 2'b01);
-  assign _zz_when_Ddr3ControllerCore_l1094 = (scMag + 7'h02);
-  assign _zz_when_Ddr3ControllerCore_l1106 = (scMag + 7'h02);
-  assign _zz_wstep_6 = (wstep - 8'h06);
-  assign _zz_wstep_7 = (wBase + 8'h06);
+  assign _zz_when_Ddr3ControllerCore_l1148 = (scMag + 7'h02);
+  assign _zz_when_Ddr3ControllerCore_l1160 = (scMag + 7'h02);
+  assign _zz_wstep_8 = _zz_wstep_9;
+  assign _zz_wstep_9 = (diagW + 6'h01);
+  assign _zz__zz_wOffMag = (wOffMag + 6'h02);
+  assign _zz_wstep_10 = (wstep - 8'h06);
+  assign _zz__zz_wstep_1 = wBase;
+  assign _zz__zz_wstep = {1'd0, _zz__zz_wstep_1};
+  assign _zz_wstep_11 = _zz_wstep[7:0];
+  assign _zz__zz_wstep_1_2 = wBase;
+  assign _zz__zz_wstep_1_1 = {1'd0, _zz__zz_wstep_1_2};
+  assign _zz__zz_wstep_1_3 = {3'd0, wOffMag};
+  assign _zz_wstep_12 = _zz_wstep_1[7:0];
+  assign _zz_when_Ddr3ControllerCore_l1365 = {2'd0, wOffMag};
+  assign _zz_wstep_13 = (wBase - _zz_wstep_14);
+  assign _zz_wstep_14 = {2'd0, wOffMag};
   assign _zz_A_0_14 = 1'b0;
   assign _zz_A_0_15 = 1'b0;
   assign _zz_A_0_16 = 1'b0;
@@ -9252,11 +10143,11 @@ module Ddr3ControllerCore (
   assign _zz__zz_A_2_1 = {reqReg_addr[6 : 0],3'b000};
   assign _zz__zz_A_2 = {6'd0, _zz__zz_A_2_1};
   assign _zz_rdRspLeft = (rdRspLeft + _zz_rdRspLeft_1);
-  assign _zz_rdRspLeft_2 = when_Ddr3ControllerCore_l1450;
+  assign _zz_rdRspLeft_2 = when_Ddr3ControllerCore_l1592;
   assign _zz_rdRspLeft_1 = {5'd0, _zz_rdRspLeft_2};
   assign _zz_rdRspLeft_4 = _zz_data_ready;
   assign _zz_rdRspLeft_3 = {5'd0, _zz_rdRspLeft_4};
-  assign _zz_when_Ddr3ControllerCore_l1468_1 = (_zz_when_Ddr3ControllerCore_l1468 + 7'h02);
+  assign _zz_when_Ddr3ControllerCore_l1610_1 = (_zz_when_Ddr3ControllerCore_l1610 + 7'h02);
   assign _zz_A_2_6 = (_zz_A_2_7 | 16'h1400);
   assign _zz_A_2_7 = {6'd0, _zz_A_2_1};
   assign _zz_A_2_8 = (_zz_A_2_9 | 16'h1000);
@@ -9277,6 +10168,19 @@ module Ddr3ControllerCore (
   assign _zz__zz_rdataVec_6_1 = {1'd0, bestRot};
   assign _zz__zz_rdataVec_7 = (4'b0111 - _zz__zz_rdataVec_7_1);
   assign _zz__zz_rdataVec_7_1 = {1'd0, bestRot};
+  always @(*) begin
+    case(rotScorer_topIdx)
+      3'b000 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_0;
+      3'b001 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_1;
+      3'b010 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_2;
+      3'b011 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_3;
+      3'b100 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_4;
+      3'b101 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_5;
+      3'b110 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_6;
+      default : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_7;
+    endcase
+  end
+
   always @(*) begin
     case(_zz_rdataVec_0)
       3'b000 : begin
@@ -9632,14 +10536,166 @@ module Ddr3ControllerCore (
   assign rotScorer_patBeats_6 = trainPat[111 : 96];
   assign rotScorer_latchBeats_7 = rotScorer_trainLatch[127 : 112];
   assign rotScorer_patBeats_7 = trainPat[127 : 112];
-  assign rotScorer_rotScores_0 = (_zz_rotScorer_rotScores_0 + _zz_rotScorer_rotScores_0_21);
-  assign rotScorer_rotScores_1 = (_zz_rotScorer_rotScores_1 + _zz_rotScorer_rotScores_1_21);
-  assign rotScorer_rotScores_2 = (_zz_rotScorer_rotScores_2 + _zz_rotScorer_rotScores_2_21);
-  assign rotScorer_rotScores_3 = (_zz_rotScorer_rotScores_3 + _zz_rotScorer_rotScores_3_21);
-  assign rotScorer_rotScores_4 = (_zz_rotScorer_rotScores_4 + _zz_rotScorer_rotScores_4_21);
-  assign rotScorer_rotScores_5 = (_zz_rotScorer_rotScores_5 + _zz_rotScorer_rotScores_5_21);
-  assign rotScorer_rotScores_6 = (_zz_rotScorer_rotScores_6 + _zz_rotScorer_rotScores_6_21);
-  assign rotScorer_rotScores_7 = (_zz_rotScorer_rotScores_7 + _zz_rotScorer_rotScores_7_21);
+  assign _zz_rotScorer_rotScores_0 = (rotScorer_latchBeats_0 == rotScorer_patBeats_0);
+  always @(*) begin
+    rotScorer_rotMissMasks_0[0] = (! _zz_rotScorer_rotScores_0);
+    rotScorer_rotMissMasks_0[1] = (! _zz_rotScorer_rotScores_0_1);
+    rotScorer_rotMissMasks_0[2] = (! _zz_rotScorer_rotScores_0_2);
+    rotScorer_rotMissMasks_0[3] = (! _zz_rotScorer_rotScores_0_3);
+    rotScorer_rotMissMasks_0[4] = (! _zz_rotScorer_rotScores_0_4);
+    rotScorer_rotMissMasks_0[5] = (! _zz_rotScorer_rotScores_0_5);
+    rotScorer_rotMissMasks_0[6] = (! _zz_rotScorer_rotScores_0_6);
+    rotScorer_rotMissMasks_0[7] = (! _zz_rotScorer_rotScores_0_7);
+  end
+
+  assign _zz_rotScorer_rotScores_0_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_0_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_0_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_0_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_0_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_0_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_0_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_7);
+  assign rotScorer_rotScores_0 = (_zz_rotScorer_rotScores_0_8 + _zz_rotScorer_rotScores_0_29);
+  assign _zz_rotScorer_rotScores_1 = (rotScorer_latchBeats_0 == rotScorer_patBeats_1);
+  always @(*) begin
+    rotScorer_rotMissMasks_1[0] = (! _zz_rotScorer_rotScores_1);
+    rotScorer_rotMissMasks_1[1] = (! _zz_rotScorer_rotScores_1_1);
+    rotScorer_rotMissMasks_1[2] = (! _zz_rotScorer_rotScores_1_2);
+    rotScorer_rotMissMasks_1[3] = (! _zz_rotScorer_rotScores_1_3);
+    rotScorer_rotMissMasks_1[4] = (! _zz_rotScorer_rotScores_1_4);
+    rotScorer_rotMissMasks_1[5] = (! _zz_rotScorer_rotScores_1_5);
+    rotScorer_rotMissMasks_1[6] = (! _zz_rotScorer_rotScores_1_6);
+    rotScorer_rotMissMasks_1[7] = (! _zz_rotScorer_rotScores_1_7);
+  end
+
+  assign _zz_rotScorer_rotScores_1_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_1_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_1_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_1_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_1_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_1_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_1_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_0);
+  assign rotScorer_rotScores_1 = (_zz_rotScorer_rotScores_1_8 + _zz_rotScorer_rotScores_1_29);
+  assign _zz_rotScorer_rotScores_2 = (rotScorer_latchBeats_0 == rotScorer_patBeats_2);
+  always @(*) begin
+    rotScorer_rotMissMasks_2[0] = (! _zz_rotScorer_rotScores_2);
+    rotScorer_rotMissMasks_2[1] = (! _zz_rotScorer_rotScores_2_1);
+    rotScorer_rotMissMasks_2[2] = (! _zz_rotScorer_rotScores_2_2);
+    rotScorer_rotMissMasks_2[3] = (! _zz_rotScorer_rotScores_2_3);
+    rotScorer_rotMissMasks_2[4] = (! _zz_rotScorer_rotScores_2_4);
+    rotScorer_rotMissMasks_2[5] = (! _zz_rotScorer_rotScores_2_5);
+    rotScorer_rotMissMasks_2[6] = (! _zz_rotScorer_rotScores_2_6);
+    rotScorer_rotMissMasks_2[7] = (! _zz_rotScorer_rotScores_2_7);
+  end
+
+  assign _zz_rotScorer_rotScores_2_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_2_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_2_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_2_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_2_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_2_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_2_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_1);
+  assign rotScorer_rotScores_2 = (_zz_rotScorer_rotScores_2_8 + _zz_rotScorer_rotScores_2_29);
+  assign _zz_rotScorer_rotScores_3 = (rotScorer_latchBeats_0 == rotScorer_patBeats_3);
+  always @(*) begin
+    rotScorer_rotMissMasks_3[0] = (! _zz_rotScorer_rotScores_3);
+    rotScorer_rotMissMasks_3[1] = (! _zz_rotScorer_rotScores_3_1);
+    rotScorer_rotMissMasks_3[2] = (! _zz_rotScorer_rotScores_3_2);
+    rotScorer_rotMissMasks_3[3] = (! _zz_rotScorer_rotScores_3_3);
+    rotScorer_rotMissMasks_3[4] = (! _zz_rotScorer_rotScores_3_4);
+    rotScorer_rotMissMasks_3[5] = (! _zz_rotScorer_rotScores_3_5);
+    rotScorer_rotMissMasks_3[6] = (! _zz_rotScorer_rotScores_3_6);
+    rotScorer_rotMissMasks_3[7] = (! _zz_rotScorer_rotScores_3_7);
+  end
+
+  assign _zz_rotScorer_rotScores_3_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_3_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_3_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_3_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_3_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_3_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_3_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_2);
+  assign rotScorer_rotScores_3 = (_zz_rotScorer_rotScores_3_8 + _zz_rotScorer_rotScores_3_29);
+  assign _zz_rotScorer_rotScores_4 = (rotScorer_latchBeats_0 == rotScorer_patBeats_4);
+  always @(*) begin
+    rotScorer_rotMissMasks_4[0] = (! _zz_rotScorer_rotScores_4);
+    rotScorer_rotMissMasks_4[1] = (! _zz_rotScorer_rotScores_4_1);
+    rotScorer_rotMissMasks_4[2] = (! _zz_rotScorer_rotScores_4_2);
+    rotScorer_rotMissMasks_4[3] = (! _zz_rotScorer_rotScores_4_3);
+    rotScorer_rotMissMasks_4[4] = (! _zz_rotScorer_rotScores_4_4);
+    rotScorer_rotMissMasks_4[5] = (! _zz_rotScorer_rotScores_4_5);
+    rotScorer_rotMissMasks_4[6] = (! _zz_rotScorer_rotScores_4_6);
+    rotScorer_rotMissMasks_4[7] = (! _zz_rotScorer_rotScores_4_7);
+  end
+
+  assign _zz_rotScorer_rotScores_4_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_4_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_4_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_4_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_4_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_4_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_4_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_3);
+  assign rotScorer_rotScores_4 = (_zz_rotScorer_rotScores_4_8 + _zz_rotScorer_rotScores_4_29);
+  assign _zz_rotScorer_rotScores_5 = (rotScorer_latchBeats_0 == rotScorer_patBeats_5);
+  always @(*) begin
+    rotScorer_rotMissMasks_5[0] = (! _zz_rotScorer_rotScores_5);
+    rotScorer_rotMissMasks_5[1] = (! _zz_rotScorer_rotScores_5_1);
+    rotScorer_rotMissMasks_5[2] = (! _zz_rotScorer_rotScores_5_2);
+    rotScorer_rotMissMasks_5[3] = (! _zz_rotScorer_rotScores_5_3);
+    rotScorer_rotMissMasks_5[4] = (! _zz_rotScorer_rotScores_5_4);
+    rotScorer_rotMissMasks_5[5] = (! _zz_rotScorer_rotScores_5_5);
+    rotScorer_rotMissMasks_5[6] = (! _zz_rotScorer_rotScores_5_6);
+    rotScorer_rotMissMasks_5[7] = (! _zz_rotScorer_rotScores_5_7);
+  end
+
+  assign _zz_rotScorer_rotScores_5_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_6);
+  assign _zz_rotScorer_rotScores_5_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_5_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_5_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_5_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_5_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_5_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_4);
+  assign rotScorer_rotScores_5 = (_zz_rotScorer_rotScores_5_8 + _zz_rotScorer_rotScores_5_29);
+  assign _zz_rotScorer_rotScores_6 = (rotScorer_latchBeats_0 == rotScorer_patBeats_6);
+  always @(*) begin
+    rotScorer_rotMissMasks_6[0] = (! _zz_rotScorer_rotScores_6);
+    rotScorer_rotMissMasks_6[1] = (! _zz_rotScorer_rotScores_6_1);
+    rotScorer_rotMissMasks_6[2] = (! _zz_rotScorer_rotScores_6_2);
+    rotScorer_rotMissMasks_6[3] = (! _zz_rotScorer_rotScores_6_3);
+    rotScorer_rotMissMasks_6[4] = (! _zz_rotScorer_rotScores_6_4);
+    rotScorer_rotMissMasks_6[5] = (! _zz_rotScorer_rotScores_6_5);
+    rotScorer_rotMissMasks_6[6] = (! _zz_rotScorer_rotScores_6_6);
+    rotScorer_rotMissMasks_6[7] = (! _zz_rotScorer_rotScores_6_7);
+  end
+
+  assign _zz_rotScorer_rotScores_6_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_7);
+  assign _zz_rotScorer_rotScores_6_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_6_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_6_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_6_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_6_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_6_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_5);
+  assign rotScorer_rotScores_6 = (_zz_rotScorer_rotScores_6_8 + _zz_rotScorer_rotScores_6_29);
+  assign _zz_rotScorer_rotScores_7 = (rotScorer_latchBeats_0 == rotScorer_patBeats_7);
+  always @(*) begin
+    rotScorer_rotMissMasks_7[0] = (! _zz_rotScorer_rotScores_7);
+    rotScorer_rotMissMasks_7[1] = (! _zz_rotScorer_rotScores_7_1);
+    rotScorer_rotMissMasks_7[2] = (! _zz_rotScorer_rotScores_7_2);
+    rotScorer_rotMissMasks_7[3] = (! _zz_rotScorer_rotScores_7_3);
+    rotScorer_rotMissMasks_7[4] = (! _zz_rotScorer_rotScores_7_4);
+    rotScorer_rotMissMasks_7[5] = (! _zz_rotScorer_rotScores_7_5);
+    rotScorer_rotMissMasks_7[6] = (! _zz_rotScorer_rotScores_7_6);
+    rotScorer_rotMissMasks_7[7] = (! _zz_rotScorer_rotScores_7_7);
+  end
+
+  assign _zz_rotScorer_rotScores_7_1 = (rotScorer_latchBeats_1 == rotScorer_patBeats_0);
+  assign _zz_rotScorer_rotScores_7_2 = (rotScorer_latchBeats_2 == rotScorer_patBeats_1);
+  assign _zz_rotScorer_rotScores_7_3 = (rotScorer_latchBeats_3 == rotScorer_patBeats_2);
+  assign _zz_rotScorer_rotScores_7_4 = (rotScorer_latchBeats_4 == rotScorer_patBeats_3);
+  assign _zz_rotScorer_rotScores_7_5 = (rotScorer_latchBeats_5 == rotScorer_patBeats_4);
+  assign _zz_rotScorer_rotScores_7_6 = (rotScorer_latchBeats_6 == rotScorer_patBeats_5);
+  assign _zz_rotScorer_rotScores_7_7 = (rotScorer_latchBeats_7 == rotScorer_patBeats_6);
+  assign rotScorer_rotScores_7 = (_zz_rotScorer_rotScores_7_8 + _zz_rotScorer_rotScores_7_29);
   assign _zz_rotScorer_treeS1_0 = (rotScorer_rotScoresReg_0 < rotScorer_rotScoresReg_1);
   assign rotScorer_treeS1_0 = (_zz_rotScorer_treeS1_0 ? rotScorer_rotScoresReg_1 : rotScorer_rotScoresReg_0);
   assign rotScorer_treeI1_0 = (_zz_rotScorer_treeS1_0 ? 3'b001 : 3'b000);
@@ -9664,14 +10720,14 @@ module Ddr3ControllerCore (
   assign winEndRaw = (sweepMag0 + sweepMagN);
   assign winEnd = (((sweepMagN == 7'h0) || (7'h40 < winEndRaw)) ? 7'h40 : winEndRaw[6 : 0]);
   assign winDoneNow = (((sweepMagN != 7'h0) && (! s2Side)) && (s2Mag == winEnd));
-  assign when_Ddr3ControllerCore_l280 = ((((state == Ddr3State_IDLE) || (state == Ddr3State_READ)) || (state == Ddr3State_WRITE)) || (state == Ddr3State_PRECHARGE));
-  assign when_Ddr3ControllerCore_l281 = (refresh_timer == 11'h250);
-  assign when_Ddr3ControllerCore_l364 = io_phy_rburst[0];
-  assign when_Ddr3ControllerCore_l365 = io_phy_rburst[1];
+  assign when_Ddr3ControllerCore_l306 = ((((state == Ddr3State_IDLE) || (state == Ddr3State_READ)) || (state == Ddr3State_WRITE)) || (state == Ddr3State_PRECHARGE));
+  assign when_Ddr3ControllerCore_l307 = (refresh_timer == 11'h250);
+  assign when_Ddr3ControllerCore_l390 = io_phy_rburst[0];
+  assign when_Ddr3ControllerCore_l391 = io_phy_rburst[1];
   assign rdCyc = (_zz_rdCyc + 7'h01);
   assign rotSplit = {6'd0, _zz_rotSplit};
-  assign when_Ddr3ControllerCore_l406 = ((state == Ddr3State_READ_CALIB) && (((rdCyc <= cycle) && (cycle <= _zz_when_Ddr3ControllerCore_l406)) && (cycle <= 7'h0a)));
-  assign when_Ddr3ControllerCore_l410 = ((state == Ddr3State_READ) && (((rdCyc <= cycle) && (cycle <= _zz_when_Ddr3ControllerCore_l410)) && (cycle <= _zz_when_Ddr3ControllerCore_l410_4)));
+  assign when_Ddr3ControllerCore_l436 = ((state == Ddr3State_READ_CALIB) && (((rdCyc <= cycle) && (cycle <= _zz_when_Ddr3ControllerCore_l436)) && (cycle <= 7'h0a)));
+  assign when_Ddr3ControllerCore_l441 = ((state == Ddr3State_READ) && (((rdCyc <= cycle) && (cycle <= _zz_when_Ddr3ControllerCore_l441)) && (cycle <= _zz_when_Ddr3ControllerCore_l441_4)));
   assign inRow = io_req_payload_addr[20 : 7];
   assign inBank = io_req_payload_addr[23 : 21];
   assign inSameRow = ((inBank == openBank) && (inRow == openRow));
@@ -9679,94 +10735,111 @@ module Ddr3ControllerCore (
   assign canAcceptRdStream = (((((((state == Ddr3State_READ) && rdStreamOpen) && (! refresh_due)) && (rdExtraCnt < 6'h1f)) && (7'h02 <= cycle)) && (! io_req_payload_write)) && inSameRow);
   assign acceptReq = (((((state == Ddr3State_IDLE) && (! busy)) && (! refresh_due)) || canAcceptWrStream) || canAcceptRdStream);
   assign io_req_ready = acceptReq;
-  assign when_Ddr3ControllerCore_l449 = (wserRstCnt != 3'b000);
-  assign when_Ddr3ControllerCore_l454 = (! (wserRstCnt != 3'b000));
-  assign when_Ddr3ControllerCore_l469 = (tick_counter == 17'h0000f);
+  assign when_Ddr3ControllerCore_l481 = (wserRstCnt != 3'b000);
+  assign when_Ddr3ControllerCore_l486 = (! (wserRstCnt != 3'b000));
+  assign when_Ddr3ControllerCore_l501 = (tick_counter == 17'h0000f);
   assign _zz_A_0 = (MR1 | 16'h0084);
-  assign when_Ddr3ControllerCore_l576 = (io_phy_dq_raw[0] && io_phy_dq_raw[8]);
-  assign when_Ddr3ControllerCore_l541 = (wlVoteN == 3'b011);
-  assign when_Ddr3ControllerCore_l550 = (wlevel_tries == 9'h1ff);
-  assign when_Ddr3ControllerCore_l565 = ((wlevel_cnt == 4'b0001) && (8'h08 <= wstep));
-  assign when_Ddr3ControllerCore_l554 = (! (3'b010 <= _zz_when_Ddr3ControllerCore_l554));
-  assign when_Ddr3ControllerCore_l712 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
-  assign when_Ddr3ControllerCore_l717 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
-  assign when_Ddr3ControllerCore_l737 = (scanOn && ((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)));
-  assign when_Ddr3ControllerCore_l739 = (anchorLeft != 2'b00);
-  assign when_Ddr3ControllerCore_l751 = (navigateLeft != 8'h0);
-  assign when_Ddr3ControllerCore_l775 = (((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)) || (pinLeft != 2'b00));
-  assign when_Ddr3ControllerCore_l776 = (anchorLeft != 2'b00);
-  assign when_Ddr3ControllerCore_l791 = (navigateLeft != 8'h0);
-  assign when_Ddr3ControllerCore_l816 = (pinLeft != 2'b00);
-  assign when_Ddr3ControllerCore_l834 = ((settleLeft == 2'b01) && applyArmed);
-  assign when_Ddr3ControllerCore_l859 = (settleLeft == 2'b00);
-  assign when_Ddr3ControllerCore_l864 = (bestCntDll < rotScorer_sweepScore);
-  assign when_Ddr3ControllerCore_l874 = (bestCntDll == 4'b1000);
-  assign when_Ddr3ControllerCore_l899 = ((s2Side && (s2Mag == 7'h40)) && (rclkpos == 2'b11));
-  assign when_Ddr3ControllerCore_l935 = (rclkpos == 2'b11);
-  assign when_Ddr3ControllerCore_l941 = (((! s2Side) && (s2Mag == 7'h40)) && (! winDoneNow));
-  assign when_Ddr3ControllerCore_l963 = ((s0Mag != 7'h40) && (! winDoneNow));
-  assign when_Ddr3ControllerCore_l982 = (! training);
-  assign when_Ddr3ControllerCore_l987 = (! winDoneNow);
-  assign when_Ddr3ControllerCore_l1012 = (bestCnt < rotScorer_sweepScore);
-  assign when_Ddr3ControllerCore_l1019 = (rclksel == 3'b111);
-  assign when_Ddr3ControllerCore_l1023 = (rcalib_tries == 10'h028);
-  assign when_Ddr3ControllerCore_l1030 = ((! training) && (! dllSweepDone));
-  assign when_Ddr3ControllerCore_l1038 = ((! scanOn) && (! shiftCalDone));
-  assign when_Ddr3ControllerCore_l1040 = ((bestCnt == 4'b1000) && ((tryMode == 2'b00) || (! 1'b0)));
-  assign when_Ddr3ControllerCore_l1046 = ((tryMode == 2'b00) || (best0 < bestCnt));
-  assign when_Ddr3ControllerCore_l1053 = (tryMode < 2'b11);
+  assign when_Ddr3ControllerCore_l612 = (io_phy_dq_raw[0] && io_phy_dq_raw[8]);
+  assign _zz_when_Ddr3ControllerCore_l577 = (3'b010 <= _zz__zz_when_Ddr3ControllerCore_l577);
+  assign when_Ddr3ControllerCore_l573 = (wlVoteN == 3'b011);
+  assign when_Ddr3ControllerCore_l577 = ((wlevel_tries == 9'h0) && _zz_when_Ddr3ControllerCore_l577);
+  assign when_Ddr3ControllerCore_l578 = ((wstep == 8'h07) && _zz_when_Ddr3ControllerCore_l577);
+  assign when_Ddr3ControllerCore_l584 = (wlevel_tries == 9'h1ff);
+  assign when_Ddr3ControllerCore_l600 = (wlevel_cnt == 4'b0001);
+  assign when_Ddr3ControllerCore_l589 = ((! _zz_when_Ddr3ControllerCore_l577) || (wstep < 8'h08));
+  assign when_Ddr3ControllerCore_l763 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
+  assign when_Ddr3ControllerCore_l768 = ((((! aligning) && (anchorLeft == 2'b00)) && (settleLeft == 2'b00)) && (pinLeft == 2'b00));
+  assign when_Ddr3ControllerCore_l788 = (scanOn && ((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)));
+  assign when_Ddr3ControllerCore_l790 = (anchorLeft != 2'b00);
+  assign when_Ddr3ControllerCore_l802 = (navigateLeft != 8'h0);
+  assign when_Ddr3ControllerCore_l826 = (((aligning || (anchorLeft != 2'b00)) || (settleLeft != 2'b00)) || (pinLeft != 2'b00));
+  assign when_Ddr3ControllerCore_l827 = (anchorLeft != 2'b00);
+  assign when_Ddr3ControllerCore_l842 = (navigateLeft != 8'h0);
+  assign when_Ddr3ControllerCore_l867 = (pinLeft != 2'b00);
+  assign when_Ddr3ControllerCore_l885 = ((settleLeft == 2'b01) && applyArmed);
+  assign when_Ddr3ControllerCore_l910 = (settleLeft == 2'b00);
+  assign when_Ddr3ControllerCore_l915 = (bestCntDll < rotScorer_sweepScore);
+  assign when_Ddr3ControllerCore_l925 = (bestCntDll == 4'b1000);
+  assign when_Ddr3ControllerCore_l950 = ((s2Side && (s2Mag == 7'h40)) && (rclkpos == 2'b11));
+  assign when_Ddr3ControllerCore_l986 = (rclkpos == 2'b11);
+  assign when_Ddr3ControllerCore_l992 = (((! s2Side) && (s2Mag == 7'h40)) && (! winDoneNow));
+  assign when_Ddr3ControllerCore_l1014 = ((s0Mag != 7'h40) && (! winDoneNow));
+  assign when_Ddr3ControllerCore_l1033 = (! training);
+  assign when_Ddr3ControllerCore_l1038 = (! winDoneNow);
+  assign when_Ddr3ControllerCore_l1063 = (bestCnt < rotScorer_sweepScore);
+  assign when_Ddr3ControllerCore_l1071 = (rclksel == 3'b111);
+  assign when_Ddr3ControllerCore_l1075 = (rcalib_tries == 10'h028);
+  assign when_Ddr3ControllerCore_l1082 = ((! training) && (! dllSweepDone));
+  assign when_Ddr3ControllerCore_l1090 = ((! scanOn) && (! shiftCalDone));
+  assign when_Ddr3ControllerCore_l1092 = ((bestCnt == 4'b1000) && ((tryMode == 2'b00) || (! 1'b0)));
+  assign when_Ddr3ControllerCore_l1098 = ((tryMode == 2'b00) || (best0 < bestCnt));
+  assign when_Ddr3ControllerCore_l1106 = (tryMode < 2'b11);
   assign _zz_wrMode = (tryMode + 2'b01);
-  assign when_Ddr3ControllerCore_l1061 = (bestCnt <= best0);
-  assign when_Ddr3ControllerCore_l1078 = (bestSurveyCnt < bestCnt);
-  assign when_Ddr3ControllerCore_l1085 = (bestCnt == 4'b1000);
-  assign when_Ddr3ControllerCore_l1094 = ((! scSide) && (_zz_when_Ddr3ControllerCore_l1094 <= 7'h40));
+  assign when_Ddr3ControllerCore_l1114 = (bestCnt <= best0);
+  assign when_Ddr3ControllerCore_l1132 = (bestSurveyCnt < bestCnt);
+  assign when_Ddr3ControllerCore_l1139 = (bestCnt == 4'b1000);
+  assign when_Ddr3ControllerCore_l1148 = ((! scSide) && (_zz_when_Ddr3ControllerCore_l1148 <= 7'h40));
   assign _zz_s0Mag = (scMag + 7'h02);
-  assign when_Ddr3ControllerCore_l1106 = (_zz_when_Ddr3ControllerCore_l1106 <= 7'h40);
+  assign when_Ddr3ControllerCore_l1160 = (_zz_when_Ddr3ControllerCore_l1160 <= 7'h40);
   assign _zz_s0Mag_1 = (scMag + 7'h02);
-  assign when_Ddr3ControllerCore_l1099 = (! scSide);
-  assign when_Ddr3ControllerCore_l1135 = (sweepMagN != 7'h0);
-  assign when_Ddr3ControllerCore_l1172 = (bestCnt == 4'b1000);
-  assign when_Ddr3ControllerCore_l1217 = (! training);
-  assign when_Ddr3ControllerCore_l1219 = ((bestCnt < 4'b1000) && (wTry < 2'b10));
-  assign when_Ddr3ControllerCore_l1220 = ((wTry == 2'b00) || (bestWCnt < bestCnt));
-  assign when_Ddr3ControllerCore_l1228 = (wTry == 2'b00);
-  assign when_Ddr3ControllerCore_l1249 = ((wTry == 2'b10) && (bestCnt < bestWCnt));
+  assign when_Ddr3ControllerCore_l1153 = (! scSide);
+  assign when_Ddr3ControllerCore_l1189 = (sweepMagN != 7'h0);
+  assign when_Ddr3ControllerCore_l1226 = (bestCnt == 4'b1000);
+  assign when_Ddr3ControllerCore_l1271 = (! training);
+  assign _zz_1 = ({63'd0,1'b1} <<< diagW);
+  assign _zz_diagScores_0 = bestCnt;
+  assign when_Ddr3ControllerCore_l1275 = (diagW < 6'h27);
+  assign when_Ddr3ControllerCore_l1336 = (wTry == 6'h0);
+  assign when_Ddr3ControllerCore_l1337 = (wTry == 6'h01);
+  assign when_Ddr3ControllerCore_l1338 = (wTry == 6'h02);
+  assign when_Ddr3ControllerCore_l1339 = ((bestCnt < 4'b1000) && ((wTry < 6'h02) || (wOffMag <= 6'h38)));
+  assign when_Ddr3ControllerCore_l1340 = ((wTry == 6'h0) || (bestWCnt < bestCnt));
+  assign _zz_wOffMag = ((wOffMag == 6'h04) ? 6'h08 : _zz__zz_wOffMag);
+  assign when_Ddr3ControllerCore_l1350 = (wTry == 6'h0);
+  assign _zz_wstep = (_zz__zz_wstep + 9'h006);
+  assign when_Ddr3ControllerCore_l1361 = (wTry < 6'h3f);
+  assign when_Ddr3ControllerCore_l1362 = (! wOffNeg);
+  assign _zz_wstep_1 = (_zz__zz_wstep_1_1 + _zz__zz_wstep_1_3);
+  assign when_Ddr3ControllerCore_l1365 = (_zz_when_Ddr3ControllerCore_l1365 <= wBase);
+  assign when_Ddr3ControllerCore_l1354 = (wTry == 6'h01);
+  assign when_Ddr3ControllerCore_l1390 = (bestCnt < bestWCnt);
+  assign when_Ddr3ControllerCore_l1319 = (! diagDone);
   assign _zz_openRow = io_req_payload_addr[20 : 7];
   assign _zz_openBank = io_req_payload_addr[23 : 21];
   assign _zz_cycle = ((rowOpen && (_zz_openBank == openBank)) && (_zz_openRow == openRow));
-  assign when_Ddr3ControllerCore_l1353 = (rowOpen && (! _zz_cycle));
-  assign when_Ddr3ControllerCore_l1362 = (! rowOpen);
-  assign when_Ddr3ControllerCore_l1394 = (cycle == 7'h02);
+  assign when_Ddr3ControllerCore_l1495 = (rowOpen && (! _zz_cycle));
+  assign when_Ddr3ControllerCore_l1504 = (! rowOpen);
+  assign when_Ddr3ControllerCore_l1536 = (cycle == 7'h02);
   assign _zz_openRow_1 = reqReg_addr[20 : 7];
   assign _zz_openBank_1 = reqReg_addr[23 : 21];
   assign _zz_BA_2 = reqReg_addr[23 : 21];
   assign _zz_A_2 = (_zz__zz_A_2 | 16'h1000);
-  assign when_Ddr3ControllerCore_l1440 = (cycle == 7'h01);
-  assign when_Ddr3ControllerCore_l1444 = ((cycle == 7'h02) || rdHavePending);
-  assign when_Ddr3ControllerCore_l1450 = (canAcceptRdStream && io_req_valid);
-  assign when_Ddr3ControllerCore_l1449 = (7'h02 <= cycle);
-  assign _zz_when_Ddr3ControllerCore_l1468 = (7'h09 + rotSplit);
-  assign _zz_data_ready = ((_zz_when_Ddr3ControllerCore_l1468 <= cycle) && (rdRspLeft != 6'h0));
-  assign when_Ddr3ControllerCore_l1468 = (((((! rdStreamOpen) && (! rdHavePending)) && (rdRspLeft == 6'h0)) && (! data_ready)) && (_zz_when_Ddr3ControllerCore_l1468_1 <= cycle));
+  assign when_Ddr3ControllerCore_l1582 = (cycle == 7'h01);
+  assign when_Ddr3ControllerCore_l1586 = ((cycle == 7'h02) || rdHavePending);
+  assign when_Ddr3ControllerCore_l1592 = (canAcceptRdStream && io_req_valid);
+  assign when_Ddr3ControllerCore_l1591 = (7'h02 <= cycle);
+  assign _zz_when_Ddr3ControllerCore_l1610 = (7'h09 + rotSplit);
+  assign _zz_data_ready = ((_zz_when_Ddr3ControllerCore_l1610 <= cycle) && (rdRspLeft != 6'h0));
+  assign when_Ddr3ControllerCore_l1610 = (((((! rdStreamOpen) && (! rdHavePending)) && (rdRspLeft == 6'h0)) && (! data_ready)) && (_zz_when_Ddr3ControllerCore_l1610_1 <= cycle));
   assign _zz_A_2_1 = {reqReg_addr[6 : 0],3'b000};
   assign _zz_BA_2_1 = reqReg_addr[23 : 21];
-  assign when_Ddr3ControllerCore_l1483 = (cycle == 7'h01);
-  assign when_Ddr3ControllerCore_l1489 = (cycle == 7'h02);
-  assign when_Ddr3ControllerCore_l1524 = (cycle == 7'h03);
-  assign when_Ddr3ControllerCore_l1610 = (cycle == 7'h04);
-  assign when_Ddr3ControllerCore_l1642 = (cycle == ((2'b10 <= wrMode) ? 7'h08 : 7'h07));
-  assign when_Ddr3ControllerCore_l1660 = ((cycle == 7'h01) || wrHavePending);
-  assign when_Ddr3ControllerCore_l1672 = (canAcceptWrStream && io_req_valid);
-  assign when_Ddr3ControllerCore_l1683 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1713 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1749 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1752 = (st2Valid && (! st3Valid));
-  assign when_Ddr3ControllerCore_l1762 = (st3Valid && st2Valid);
-  assign when_Ddr3ControllerCore_l1783 = (st2Valid && (! st3Valid));
-  assign when_Ddr3ControllerCore_l1793 = (st3Valid && st2Valid);
-  assign when_Ddr3ControllerCore_l1821 = (wrCooldown != 4'b0000);
-  assign when_Ddr3ControllerCore_l1825 = (((((! when_Ddr3ControllerCore_l1660) && (! st1Valid)) && (! st2Valid)) && (! st3Valid)) && (wrCooldown == 4'b0000));
-  assign when_Ddr3ControllerCore_l1834 = (cycle == 7'h10);
+  assign when_Ddr3ControllerCore_l1625 = (cycle == 7'h01);
+  assign when_Ddr3ControllerCore_l1631 = (cycle == 7'h02);
+  assign when_Ddr3ControllerCore_l1666 = (cycle == 7'h03);
+  assign when_Ddr3ControllerCore_l1752 = (cycle == 7'h04);
+  assign when_Ddr3ControllerCore_l1784 = (cycle == ((2'b10 <= wrMode) ? 7'h08 : 7'h07));
+  assign when_Ddr3ControllerCore_l1802 = ((cycle == 7'h01) || wrHavePending);
+  assign when_Ddr3ControllerCore_l1814 = (canAcceptWrStream && io_req_valid);
+  assign when_Ddr3ControllerCore_l1825 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1855 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1891 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1894 = (st2Valid && (! st3Valid));
+  assign when_Ddr3ControllerCore_l1904 = (st3Valid && st2Valid);
+  assign when_Ddr3ControllerCore_l1925 = (st2Valid && (! st3Valid));
+  assign when_Ddr3ControllerCore_l1935 = (st3Valid && st2Valid);
+  assign when_Ddr3ControllerCore_l1963 = (wrCooldown != 4'b0000);
+  assign when_Ddr3ControllerCore_l1967 = (((((! when_Ddr3ControllerCore_l1802) && (! st1Valid)) && (! st2Valid)) && (! st3Valid)) && (wrCooldown == 4'b0000));
+  assign when_Ddr3ControllerCore_l1976 = (cycle == 7'h10);
   assign needRotSplit = (bestRot != 3'b000);
   assign _zz_rdataVec_0 = _zz__zz_rdataVec_0[2 : 0];
   assign rdataVec_0 = ((needRotSplit && (3'b000 < bestRot)) ? _zz_rdataVec_0_1 : _zz_rdataVec_0_2);
@@ -9787,13 +10860,15 @@ module Ddr3ControllerCore (
   assign io_rsp_valid = data_ready;
   assign io_rsp_payload_rdata = {{{{{{{rdataVec_7,rdataVec_6},rdataVec_5},rdataVec_4},rdataVec_3},rdataVec_2},rdataVec_1},rdataVec_0};
   assign io_phy_dqs_hold = dqs_hold;
+  assign io_phy_dqs_hold_hi = dqs_hold_hi;
   assign io_phy_wstep = wstep;
   assign io_phy_rloadn = 1'b0;
   assign io_phy_rmove = rmove;
   assign io_phy_rdir = rdir;
   assign io_phy_rclkpos = rclkpos;
   assign io_phy_rclksel = rclksel;
-  assign io_phy_dqs_read = dqs_read;
+  assign io_phy_dqs_read = (dqs_read_lo ? 4'b1111 : 4'b0000);
+  assign io_phy_dqs_read_hi = (dqs_read_hi ? 4'b1111 : 4'b0000);
   assign io_phy_dq_out_0 = dq_out_0;
   assign io_phy_dq_out_1 = dq_out_1;
   assign io_phy_dq_out_2 = dq_out_2;
@@ -9836,7 +10911,7 @@ module Ddr3ControllerCore (
   assign io_phy_CKE = CKE;
   assign io_phy_resetn_delay = resetn_delay;
   assign io_phy_wser_rst = wser_rst;
-  assign when_Ddr3ControllerCore_l1997 = (((((io_phy_rst_lock_n && (! _zz_when_Ddr3ControllerCore_l1997)) && (! busy)) && (state == Ddr3State_IDLE)) && wlevel_done) && rcalib_done);
+  assign when_Ddr3ControllerCore_l2167 = (((((io_phy_rst_lock_n && (! _zz_when_Ddr3ControllerCore_l2167)) && (! busy)) && (state == Ddr3State_IDLE)) && wlevel_done) && rcalib_done);
   assign io_init_done = init_done_latched;
   assign io_write_level_done = wlevel_done;
   assign io_read_calib_done = rcalib_done;
@@ -9846,8 +10921,52 @@ module Ddr3ControllerCore (
   assign io_best_rot = bestRot;
   assign io_best_score = bestCnt;
   assign io_dbg_state = state;
-  always @(posedge io_pclk or posedge _zz_when_Ddr3ControllerCore_l1997) begin
-    if(_zz_when_Ddr3ControllerCore_l1997) begin
+  assign io_dbg_cal = {{{{{{dbg_wlWstep,dbg_wlFlags},wrMode},dbg_scoreT0},dbg_scoreT1},dbg_scoreT2},dbg_missMask};
+  always @(*) begin
+    io_dbg_wsweep[3 : 0] = diagScores_0;
+    io_dbg_wsweep[7 : 4] = diagScores_1;
+    io_dbg_wsweep[11 : 8] = diagScores_2;
+    io_dbg_wsweep[15 : 12] = diagScores_3;
+    io_dbg_wsweep[19 : 16] = diagScores_4;
+    io_dbg_wsweep[23 : 20] = diagScores_5;
+    io_dbg_wsweep[27 : 24] = diagScores_6;
+    io_dbg_wsweep[31 : 28] = diagScores_7;
+    io_dbg_wsweep[35 : 32] = diagScores_8;
+    io_dbg_wsweep[39 : 36] = diagScores_9;
+    io_dbg_wsweep[43 : 40] = diagScores_10;
+    io_dbg_wsweep[47 : 44] = diagScores_11;
+    io_dbg_wsweep[51 : 48] = diagScores_12;
+    io_dbg_wsweep[55 : 52] = diagScores_13;
+    io_dbg_wsweep[59 : 56] = diagScores_14;
+    io_dbg_wsweep[63 : 60] = diagScores_15;
+    io_dbg_wsweep[67 : 64] = diagScores_16;
+    io_dbg_wsweep[71 : 68] = diagScores_17;
+    io_dbg_wsweep[75 : 72] = diagScores_18;
+    io_dbg_wsweep[79 : 76] = diagScores_19;
+    io_dbg_wsweep[83 : 80] = diagScores_20;
+    io_dbg_wsweep[87 : 84] = diagScores_21;
+    io_dbg_wsweep[91 : 88] = diagScores_22;
+    io_dbg_wsweep[95 : 92] = diagScores_23;
+    io_dbg_wsweep[99 : 96] = diagScores_24;
+    io_dbg_wsweep[103 : 100] = diagScores_25;
+    io_dbg_wsweep[107 : 104] = diagScores_26;
+    io_dbg_wsweep[111 : 108] = diagScores_27;
+    io_dbg_wsweep[115 : 112] = diagScores_28;
+    io_dbg_wsweep[119 : 116] = diagScores_29;
+    io_dbg_wsweep[123 : 120] = diagScores_30;
+    io_dbg_wsweep[127 : 124] = diagScores_31;
+    io_dbg_wsweep[131 : 128] = diagScores_32;
+    io_dbg_wsweep[135 : 132] = diagScores_33;
+    io_dbg_wsweep[139 : 136] = diagScores_34;
+    io_dbg_wsweep[143 : 140] = diagScores_35;
+    io_dbg_wsweep[147 : 144] = diagScores_36;
+    io_dbg_wsweep[151 : 148] = diagScores_37;
+    io_dbg_wsweep[155 : 152] = diagScores_38;
+    io_dbg_wsweep[159 : 156] = diagScores_39;
+  end
+
+  always @(posedge io_pclk or posedge _zz_when_Ddr3ControllerCore_l2167) begin
+    if(_zz_when_Ddr3ControllerCore_l2167) begin
       state <= Ddr3State_RST_WAIT;
       cycle <= 7'h0;
       tick_counter <= 17'h0ea60;
@@ -9889,6 +11008,7 @@ module Ddr3ControllerCore (
       rclksel <= 3'b000;
       rburst_seen <= 2'b00;
       dqs_hold <= 1'b0;
+      dqs_hold_hi <= 1'b0;
       training <= 1'b1;
       trainDone <= 1'b0;
       needPoison <= 1'b0;
@@ -9901,8 +11021,17 @@ module Ddr3ControllerCore (
       rotScorer_rotScoresReg_5 <= 4'b0000;
       rotScorer_rotScoresReg_6 <= 4'b0000;
       rotScorer_rotScoresReg_7 <= 4'b0000;
+      rotScorer_rotMissReg_0 <= 8'h0;
+      rotScorer_rotMissReg_1 <= 8'h0;
+      rotScorer_rotMissReg_2 <= 8'h0;
+      rotScorer_rotMissReg_3 <= 8'h0;
+      rotScorer_rotMissReg_4 <= 8'h0;
+      rotScorer_rotMissReg_5 <= 8'h0;
+      rotScorer_rotMissReg_6 <= 8'h0;
+      rotScorer_rotMissReg_7 <= 8'h0;
       rotScorer_sweepScore <= 4'b0000;
       rotScorer_sweepRot <= 3'b000;
+      rotScorer_sweepMiss <= 8'h0;
       wserRstCnt <= 3'b000;
       wser_rst <= 1'b0;
       bestCnt <= 4'b0000;
@@ -9913,8 +11042,11 @@ module Ddr3ControllerCore (
       shiftCalDone <= 1'b0;
       tryMode <= 2'b00;
       wCalDone <= 1'b0;
-      wTry <= 2'b00;
+      wTry <= 6'h0;
       wBase <= 8'h0;
+      wOffMag <= 6'h0;
+      wOffNeg <= 1'b0;
+      wlSavedWstep <= 8'h0;
       bestWstep <= 8'h0;
       best0 <= 4'b0000;
       best0Pos <= 2'b00;
@@ -9926,6 +11058,57 @@ module Ddr3ControllerCore (
       bestWSel <= 3'b000;
       bestWRot <= 3'b000;
       bestWMode <= 2'b00;
+      dbg_wlWstep <= 8'h0;
+      dbg_wlFlags <= 2'b00;
+      dbg_scoreT0 <= 4'b1111;
+      dbg_scoreT1 <= 4'b1111;
+      dbg_scoreT2 <= 4'b1111;
+      dbg_missMask <= 8'h0;
+      best0Miss <= 8'h0;
+      bestWMiss <= 8'h0;
+      diagActive <= 1'b0;
+      diagDone <= 1'b0;
+      diagW <= 6'h0;
+      diagScores_0 <= 4'b1111;
+      diagScores_1 <= 4'b1111;
+      diagScores_2 <= 4'b1111;
+      diagScores_3 <= 4'b1111;
+      diagScores_4 <= 4'b1111;
+      diagScores_5 <= 4'b1111;
+      diagScores_6 <= 4'b1111;
+      diagScores_7 <= 4'b1111;
+      diagScores_8 <= 4'b1111;
+      diagScores_9 <= 4'b1111;
+      diagScores_10 <= 4'b1111;
+      diagScores_11 <= 4'b1111;
+      diagScores_12 <= 4'b1111;
+      diagScores_13 <= 4'b1111;
+      diagScores_14 <= 4'b1111;
+      diagScores_15 <= 4'b1111;
+      diagScores_16 <= 4'b1111;
+      diagScores_17 <= 4'b1111;
+      diagScores_18 <= 4'b1111;
+      diagScores_19 <= 4'b1111;
+      diagScores_20 <= 4'b1111;
+      diagScores_21 <= 4'b1111;
+      diagScores_22 <= 4'b1111;
+      diagScores_23 <= 4'b1111;
+      diagScores_24 <= 4'b1111;
+      diagScores_25 <= 4'b1111;
+      diagScores_26 <= 4'b1111;
+      diagScores_27 <= 4'b1111;
+      diagScores_28 <= 4'b1111;
+      diagScores_29 <= 4'b1111;
+      diagScores_30 <= 4'b1111;
+      diagScores_31 <= 4'b1111;
+      diagScores_32 <= 4'b1111;
+      diagScores_33 <= 4'b1111;
+      diagScores_34 <= 4'b1111;
+      diagScores_35 <= 4'b1111;
+      diagScores_36 <= 4'b1111;
+      diagScores_37 <= 4'b1111;
+      diagScores_38 <= 4'b1111;
+      diagScores_39 <= 4'b1111;
       dllSweepOn <= 1'b0;
       dllSweepDone <= 1'b0;
       bestCntDll <= 4'b0000;
@@ -9996,7 +11179,8 @@ module Ddr3ControllerCore (
       dm_out_5 <= 2'b11;
       dm_out_6 <= 2'b11;
       dm_out_7 <= 2'b11;
-      dqs_read <= 4'b0000;
+      dqs_read_lo <= 1'b0;
+      dqs_read_hi <= 1'b0;
       dqPrevVec_0 <= 16'h0;
       dqPrevVec_1 <= 16'h0;
       dqPrevVec_2 <= 16'h0;
@@ -10008,26 +11192,29 @@ module Ddr3ControllerCore (
     end else begin
       sweepMag0 <= 7'h0;
       sweepMagN <= 7'h0;
-      if(when_Ddr3ControllerCore_l280) begin
-        if(when_Ddr3ControllerCore_l281) begin
+      if(when_Ddr3ControllerCore_l306) begin
+        if(when_Ddr3ControllerCore_l307) begin
           refresh_due <= 1'b1;
           refresh_timer <= 11'h0;
         end else begin
           refresh_timer <= (refresh_timer + 11'h001);
         end
       end
-      if(when_Ddr3ControllerCore_l364) begin
+      if(when_Ddr3ControllerCore_l390) begin
         rburst_seen[0] <= 1'b1;
       end
-      if(when_Ddr3ControllerCore_l365) begin
+      if(when_Ddr3ControllerCore_l391) begin
         rburst_seen[1] <= 1'b1;
       end
-      dqs_read <= 4'b0000;
-      if(when_Ddr3ControllerCore_l406) begin
-        dqs_read <= 4'b1111;
+      dqs_read_lo <= 1'b0;
+      dqs_read_hi <= 1'b0;
+      if(when_Ddr3ControllerCore_l436) begin
+        dqs_read_lo <= 1'b1;
+        dqs_read_hi <= 1'b1;
       end
-      if(when_Ddr3ControllerCore_l410) begin
-        dqs_read <= 4'b1111;
+      if(when_Ddr3ControllerCore_l441) begin
+        dqs_read_lo <= 1'b1;
+        dqs_read_hi <= 1'b1;
       end
       if(io_phy_rst_lock_n) begin
         nRAS_0 <= 1'b1;
@@ -10062,12 +11249,13 @@ module Ddr3ControllerCore (
         dq_oen <= 4'b1111;
         dqs_out <= 8'h0;
         dqs_hold <= 1'b0;
+        dqs_hold_hi <= 1'b0;
         wser_rst <= 1'b0;
-        if(when_Ddr3ControllerCore_l449) begin
+        if(when_Ddr3ControllerCore_l481) begin
           wserRstCnt <= (wserRstCnt - 3'b001);
           wser_rst <= (3'b010 < wserRstCnt);
         end
-        if(when_Ddr3ControllerCore_l454) begin
+        if(when_Ddr3ControllerCore_l486) begin
           cycle <= ((cycle == 7'h7f) ? 7'h7f : _zz_cycle_1);
           tick <= (tick_counter == 17'h00001);
           tick_counter <= ((tick_counter == 17'h0) ? 17'h0 : _zz_tick_counter);
@@ -10080,7 +11268,7 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_CKE_WAIT : begin
-              if(when_Ddr3ControllerCore_l469) begin
+              if(when_Ddr3ControllerCore_l501) begin
                 CKE <= 1'b1;
               end
               if(tick) begin
@@ -10160,28 +11348,36 @@ module Ddr3ControllerCore (
                 7'h11 : begin
                   dqs_out <= 8'h0;
                   dqs_oen <= 4'b0000;
-                  if(when_Ddr3ControllerCore_l541) begin
+                  if(when_Ddr3ControllerCore_l573) begin
                     wlVoteN <= 3'b000;
                     wlVoteCnt <= 3'b000;
                     wlevel_tries <= (wlevel_tries + 9'h001);
-                    if(when_Ddr3ControllerCore_l550) begin
+                    if(when_Ddr3ControllerCore_l577) begin
+                      dbg_wlFlags[0] <= 1'b1;
+                    end
+                    if(when_Ddr3ControllerCore_l578) begin
+                      dbg_wlFlags[1] <= 1'b1;
+                    end
+                    if(when_Ddr3ControllerCore_l584) begin
                       wlevel_done <= 1'b1;
                       wstep <= 8'hff;
+                      dbg_wlWstep <= 8'hff;
                       nRAS_0 <= CMD_SetModeReg[2];
                       nCAS_0 <= CMD_SetModeReg[1];
                       nWE_0 <= CMD_SetModeReg[0];
                       BA_0 <= MR1[15 : 13];
                       A_0 <= {1'd0, _zz_A_0_8};
                     end else begin
-                      if(when_Ddr3ControllerCore_l554) begin
-                        wstep <= _zz_wstep;
+                      if(when_Ddr3ControllerCore_l589) begin
+                        wstep <= _zz_wstep_2;
                         wlevel_cnt <= 4'b0000;
                         cycle <= 7'h0a;
                       end else begin
                         wlevel_cnt <= (wlevel_cnt + 4'b0001);
-                        if(when_Ddr3ControllerCore_l565) begin
+                        if(when_Ddr3ControllerCore_l600) begin
                           wlevel_done <= 1'b1;
-                          wstep <= _zz_wstep_1;
+                          dbg_wlWstep <= wstep;
+                          wstep <= _zz_wstep_3;
                           nRAS_0 <= CMD_SetModeReg[2];
                           nCAS_0 <= CMD_SetModeReg[1];
                           nWE_0 <= CMD_SetModeReg[0];
@@ -10193,7 +11389,7 @@ module Ddr3ControllerCore (
                       end
                     end
                   end else begin
-                    if(when_Ddr3ControllerCore_l576) begin
+                    if(when_Ddr3ControllerCore_l612) begin
                       wlVoteCnt <= (wlVoteCnt + 3'b001);
                     end
                     wlVoteN <= (wlVoteN + 3'b001);
@@ -10209,6 +11405,7 @@ module Ddr3ControllerCore (
                 end
                 7'h16 : begin
                   wserRstCnt <= 3'b101;
+                  wlSavedWstep <= wstep;
                   state <= Ddr3State_READ_CALIB;
                   cycle <= 7'h0;
                 end
@@ -10225,6 +11422,7 @@ module Ddr3ControllerCore (
                   BA_0 <= 3'b000;
                   A_0 <= {13'd0, _zz_A_0_11};
                   dqs_hold <= 1'b1;
+                  dqs_hold_hi <= 1'b1;
                   if(bistReturn) begin
                     bistReturn <= 1'b0;
                   end else begin
@@ -10234,14 +11432,65 @@ module Ddr3ControllerCore (
                       wrMode <= 2'b00;
                       bestMode <= 2'b00;
                       wCalDone <= 1'b0;
-                      wTry <= 2'b00;
+                      wTry <= 6'h0;
                       wBase <= 8'h0;
+                      wOffMag <= 6'h0;
+                      wOffNeg <= 1'b0;
                       bestWstep <= 8'h0;
                       bestWCnt <= 4'b0000;
                       bestWPos <= 2'b00;
                       bestWSel <= 3'b000;
                       bestWRot <= 3'b000;
                       bestWMode <= 2'b00;
+                      dbg_scoreT0 <= 4'b1111;
+                      dbg_scoreT1 <= 4'b1111;
+                      dbg_scoreT2 <= 4'b1111;
+                      dbg_missMask <= 8'h0;
+                      best0Miss <= 8'h0;
+                      bestWMiss <= 8'h0;
+                      diagActive <= 1'b0;
+                      diagDone <= 1'b0;
+                      diagW <= 6'h0;
+                      diagScores_0 <= 4'b1111;
+                      diagScores_1 <= 4'b1111;
+                      diagScores_2 <= 4'b1111;
+                      diagScores_3 <= 4'b1111;
+                      diagScores_4 <= 4'b1111;
+                      diagScores_5 <= 4'b1111;
+                      diagScores_6 <= 4'b1111;
+                      diagScores_7 <= 4'b1111;
+                      diagScores_8 <= 4'b1111;
+                      diagScores_9 <= 4'b1111;
+                      diagScores_10 <= 4'b1111;
+                      diagScores_11 <= 4'b1111;
+                      diagScores_12 <= 4'b1111;
+                      diagScores_13 <= 4'b1111;
+                      diagScores_14 <= 4'b1111;
+                      diagScores_15 <= 4'b1111;
+                      diagScores_16 <= 4'b1111;
+                      diagScores_17 <= 4'b1111;
+                      diagScores_18 <= 4'b1111;
+                      diagScores_19 <= 4'b1111;
+                      diagScores_20 <= 4'b1111;
+                      diagScores_21 <= 4'b1111;
+                      diagScores_22 <= 4'b1111;
+                      diagScores_23 <= 4'b1111;
+                      diagScores_24 <= 4'b1111;
+                      diagScores_25 <= 4'b1111;
+                      diagScores_26 <= 4'b1111;
+                      diagScores_27 <= 4'b1111;
+                      diagScores_28 <= 4'b1111;
+                      diagScores_29 <= 4'b1111;
+                      diagScores_30 <= 4'b1111;
+                      diagScores_31 <= 4'b1111;
+                      diagScores_32 <= 4'b1111;
+                      diagScores_33 <= 4'b1111;
+                      diagScores_34 <= 4'b1111;
+                      diagScores_35 <= 4'b1111;
+                      diagScores_36 <= 4'b1111;
+                      diagScores_37 <= 4'b1111;
+                      diagScores_38 <= 4'b1111;
+                      diagScores_39 <= 4'b1111;
                     end
                     rcalib_cnt <= 4'b0000;
                     rcalib_tries <= 10'h0;
@@ -10300,35 +11549,44 @@ module Ddr3ControllerCore (
                   rotScorer_rotScoresReg_5 <= rotScorer_rotScores_5;
                   rotScorer_rotScoresReg_6 <= rotScorer_rotScores_6;
                   rotScorer_rotScoresReg_7 <= rotScorer_rotScores_7;
+                  rotScorer_rotMissReg_0 <= rotScorer_rotMissMasks_0;
+                  rotScorer_rotMissReg_1 <= rotScorer_rotMissMasks_1;
+                  rotScorer_rotMissReg_2 <= rotScorer_rotMissMasks_2;
+                  rotScorer_rotMissReg_3 <= rotScorer_rotMissMasks_3;
+                  rotScorer_rotMissReg_4 <= rotScorer_rotMissMasks_4;
+                  rotScorer_rotMissReg_5 <= rotScorer_rotMissMasks_5;
+                  rotScorer_rotMissReg_6 <= rotScorer_rotMissMasks_6;
+                  rotScorer_rotMissReg_7 <= rotScorer_rotMissMasks_7;
                 end
                 7'h0d : begin
                   rotScorer_sweepScore <= rotScorer_topScore;
                   rotScorer_sweepRot <= rotScorer_topIdx;
+                  rotScorer_sweepMiss <= _zz_rotScorer_sweepMiss;
                 end
                 7'h0e : begin
-                  if(when_Ddr3ControllerCore_l712) begin
+                  if(when_Ddr3ControllerCore_l763) begin
                     `ifndef SYNTHESIS
                       `ifdef FORMAL
-                        assert(1'b0); // Ddr3ControllerCore.scala:L713
+                        assert(1'b0); // Ddr3ControllerCore.scala:L764
                       `else
                         if(!1'b0) begin
-                          $display("NOTE RCALIB chk pos=%x sel=%x seen=%x score=%x rot=%x latch=%x best=%x tries=%x", rclkpos, rclksel, rburst_seen, rotScorer_sweepScore, rotScorer_sweepRot, rotScorer_trainLatch, bestCnt, rcalib_tries); // Ddr3ControllerCore.scala:L713
+                          $display("NOTE RCALIB chk pos=%x sel=%x seen=%x score=%x rot=%x latch=%x best=%x tries=%x", rclkpos, rclksel, rburst_seen, rotScorer_sweepScore, rotScorer_sweepRot, rotScorer_trainLatch, bestCnt, rcalib_tries); // Ddr3ControllerCore.scala:L764
                         end
                       `endif
                     `endif
                   end
                   rcalib_cnt <= 4'b0000;
-                  if(when_Ddr3ControllerCore_l717) begin
+                  if(when_Ddr3ControllerCore_l768) begin
                     rcalib_tries <= (rcalib_tries + 10'h001);
                   end
-                  if(when_Ddr3ControllerCore_l737) begin
+                  if(when_Ddr3ControllerCore_l788) begin
                     rmove <= 1'b0;
-                    if(when_Ddr3ControllerCore_l739) begin
+                    if(when_Ddr3ControllerCore_l790) begin
                       anchorLeft <= (anchorLeft - 2'b01);
                       cycle <= 7'h01;
                     end else begin
                       if(aligning) begin
-                        if(when_Ddr3ControllerCore_l751) begin
+                        if(when_Ddr3ControllerCore_l802) begin
                           rdir <= s0Side;
                           rmove <= navigateLeft[0];
                           navigateLeft <= (navigateLeft - 8'h01);
@@ -10346,13 +11604,13 @@ module Ddr3ControllerCore (
                   end else begin
                     if(dllSweepOn) begin
                       rmove <= 1'b0;
-                      if(when_Ddr3ControllerCore_l775) begin
-                        if(when_Ddr3ControllerCore_l776) begin
+                      if(when_Ddr3ControllerCore_l826) begin
+                        if(when_Ddr3ControllerCore_l827) begin
                           anchorLeft <= (anchorLeft - 2'b01);
                           cycle <= 7'h01;
                         end else begin
                           if(aligning) begin
-                            if(when_Ddr3ControllerCore_l791) begin
+                            if(when_Ddr3ControllerCore_l842) begin
                               rdir <= (applyArmed ? bestSide : s0Side);
                               rmove <= navigateLeft[0];
                               navigateLeft <= (navigateLeft - 8'h01);
@@ -10363,8 +11621,9 @@ module Ddr3ControllerCore (
                               cycle <= 7'h01;
                             end
                           end else begin
-                            if(when_Ddr3ControllerCore_l816) begin
+                            if(when_Ddr3ControllerCore_l867) begin
                               dqs_hold <= 1'b1;
+                              dqs_hold_hi <= 1'b1;
                               s1Side <= s0Side;
                               s1Mag <= s0Mag;
                               s2Side <= s1Side;
@@ -10377,7 +11636,7 @@ module Ddr3ControllerCore (
                               s1Mag <= s0Mag;
                               s2Side <= s1Side;
                               s2Mag <= s1Mag;
-                              if(when_Ddr3ControllerCore_l834) begin
+                              if(when_Ddr3ControllerCore_l885) begin
                                 rclkpos <= bestPos;
                                 needFinalSurvey <= 1'b1;
                                 dllSweepDone <= 1'b1;
@@ -10385,10 +11644,10 @@ module Ddr3ControllerCore (
                                 applyArmed <= 1'b0;
                                 `ifndef SYNTHESIS
                                   `ifdef FORMAL
-                                    assert(1'b0); // Ddr3ControllerCore.scala:L844
+                                    assert(1'b0); // Ddr3ControllerCore.scala:L895
                                   `else
                                     if(!1'b0) begin
-                                      $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L844
+                                      $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L895
                                     end
                                   `endif
                                 `endif
@@ -10404,8 +11663,8 @@ module Ddr3ControllerCore (
                           end
                         end
                       end else begin
-                        if(when_Ddr3ControllerCore_l859) begin
-                          if(when_Ddr3ControllerCore_l864) begin
+                        if(when_Ddr3ControllerCore_l910) begin
+                          if(when_Ddr3ControllerCore_l915) begin
                             bestCntDll <= rotScorer_sweepScore;
                             bestMag <= s2Mag;
                             bestSide <= s2Side;
@@ -10413,7 +11672,7 @@ module Ddr3ControllerCore (
                             bestSel <= rclksel;
                             bestRot <= rotScorer_sweepRot;
                           end
-                          if(when_Ddr3ControllerCore_l874) begin
+                          if(when_Ddr3ControllerCore_l925) begin
                             aligning <= 1'b1;
                             anchorLeft <= 2'b10;
                             navigateLeft <= ({1'd0,bestMag} <<< 1'd1);
@@ -10426,16 +11685,16 @@ module Ddr3ControllerCore (
                             s2Mag <= bestMag;
                             `ifndef SYNTHESIS
                               `ifdef FORMAL
-                                assert(1'b0); // Ddr3ControllerCore.scala:L889
+                                assert(1'b0); // Ddr3ControllerCore.scala:L940
                               `else
                                 if(!1'b0) begin
-                                  $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L889
+                                  $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L940
                                 end
                               `endif
                             `endif
                             cycle <= 7'h01;
                           end else begin
-                            if(when_Ddr3ControllerCore_l899) begin
+                            if(when_Ddr3ControllerCore_l950) begin
                               aligning <= 1'b1;
                               anchorLeft <= 2'b10;
                               navigateLeft <= ({1'd0,bestMag} <<< 1'd1);
@@ -10448,10 +11707,10 @@ module Ddr3ControllerCore (
                               s2Mag <= bestMag;
                               `ifndef SYNTHESIS
                                 `ifdef FORMAL
-                                  assert(1'b0); // Ddr3ControllerCore.scala:L912
+                                  assert(1'b0); // Ddr3ControllerCore.scala:L963
                                 `else
                                   if(!1'b0) begin
-                                    $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L912
+                                    $display("NOTE RCALIB dll side=%x mag=%x pos=%x score=%x", bestSide, bestMag, bestPos, bestCntDll); // Ddr3ControllerCore.scala:L963
                                   end
                                 `endif
                               `endif
@@ -10463,8 +11722,8 @@ module Ddr3ControllerCore (
                               s2Mag <= s1Mag;
                               rclkpos <= _zz_rclkpos;
                               rdir <= s0Side;
-                              if(when_Ddr3ControllerCore_l935) begin
-                                if(when_Ddr3ControllerCore_l941) begin
+                              if(when_Ddr3ControllerCore_l986) begin
+                                if(when_Ddr3ControllerCore_l992) begin
                                   s0Side <= 1'b1;
                                   s0Mag <= 7'h01;
                                   s1Side <= 1'b1;
@@ -10477,15 +11736,15 @@ module Ddr3ControllerCore (
                                   applyArmed <= 1'b0;
                                   `ifndef SYNTHESIS
                                     `ifdef FORMAL
-                                      assert(1'b0); // Ddr3ControllerCore.scala:L953
+                                      assert(1'b0); // Ddr3ControllerCore.scala:L1004
                                     `else
                                       if(!1'b0) begin
-                                        $display("NOTE RCALIB dll side switch to minus"); // Ddr3ControllerCore.scala:L953
+                                        $display("NOTE RCALIB dll side switch to minus"); // Ddr3ControllerCore.scala:L1004
                                       end
                                     `endif
                                   `endif
                                 end else begin
-                                  if(when_Ddr3ControllerCore_l963) begin
+                                  if(when_Ddr3ControllerCore_l1014) begin
                                     s0Mag <= (s0Mag + 7'h01);
                                     rmove <= 1'b1;
                                     pinLeft <= 2'b10;
@@ -10496,14 +11755,14 @@ module Ddr3ControllerCore (
                                 dllSweepOn <= 1'b0;
                                 `ifndef SYNTHESIS
                                   `ifdef FORMAL
-                                    assert(1'b0); // Ddr3ControllerCore.scala:L980
+                                    assert(1'b0); // Ddr3ControllerCore.scala:L1031
                                   `else
                                     if(!1'b0) begin
-                                      $display("NOTE RCALIB window side=%x mag=%x pos=%x rot=%x score=%x", bestSide, bestMag, bestPos, bestRot, bestCntDll); // Ddr3ControllerCore.scala:L980
+                                      $display("NOTE RCALIB window side=%x mag=%x pos=%x rot=%x score=%x", bestSide, bestMag, bestPos, bestRot, bestCntDll); // Ddr3ControllerCore.scala:L1031
                                     end
                                   `endif
                                 `endif
-                                if(when_Ddr3ControllerCore_l982) begin
+                                if(when_Ddr3ControllerCore_l1033) begin
                                   rcalib_done <= 1'b1;
                                 end
                                 nRAS_0 <= CMD_PreCharge[2];
@@ -10512,7 +11771,7 @@ module Ddr3ControllerCore (
                                 BA_0 <= 3'b000;
                                 A_0 <= {13'd0, _zz_A_0_13};
                               end
-                              if(when_Ddr3ControllerCore_l987) begin
+                              if(when_Ddr3ControllerCore_l1038) begin
                                 trainDone <= 1'b1;
                                 needPoison <= 1'b0;
                                 bistReturn <= 1'b1;
@@ -10524,22 +11783,23 @@ module Ddr3ControllerCore (
                         end
                       end
                     end else begin
-                      if(when_Ddr3ControllerCore_l1012) begin
+                      if(when_Ddr3ControllerCore_l1063) begin
                         bestCnt <= rotScorer_sweepScore;
                         bestPos <= rclkpos;
                         bestSel <= rclksel;
                         bestRot <= rotScorer_sweepRot;
+                        dbg_missMask <= rotScorer_sweepMiss;
                       end
                       rclksel <= _zz_rclksel;
-                      if(when_Ddr3ControllerCore_l1019) begin
+                      if(when_Ddr3ControllerCore_l1071) begin
                         rclkpos <= _zz_rclkpos_1;
                       end
-                      if(when_Ddr3ControllerCore_l1023) begin
+                      if(when_Ddr3ControllerCore_l1075) begin
                         rclkpos <= bestPos;
                         rclksel <= bestSel;
-                        if(when_Ddr3ControllerCore_l1030) begin
-                          if(when_Ddr3ControllerCore_l1038) begin
-                            if(when_Ddr3ControllerCore_l1040) begin
+                        if(when_Ddr3ControllerCore_l1082) begin
+                          if(when_Ddr3ControllerCore_l1090) begin
+                            if(when_Ddr3ControllerCore_l1092) begin
                               shiftCalDone <= 1'b1;
                               dllSweepDone <= 1'b1;
                               rcalib_tries <= 10'h028;
@@ -10549,14 +11809,15 @@ module Ddr3ControllerCore (
                               state <= Ddr3State_WRITE;
                               cycle <= 7'h0;
                             end else begin
-                              if(when_Ddr3ControllerCore_l1046) begin
+                              if(when_Ddr3ControllerCore_l1098) begin
                                 best0 <= bestCnt;
                                 bestMode <= wrMode;
                                 best0Pos <= bestPos;
                                 best0Sel <= bestSel;
                                 best0Rot <= bestRot;
+                                best0Miss <= dbg_missMask;
                               end
-                              if(when_Ddr3ControllerCore_l1053) begin
+                              if(when_Ddr3ControllerCore_l1106) begin
                                 tryMode <= _zz_wrMode;
                                 wrMode <= _zz_wrMode;
                                 rcalib_tries <= 10'h0;
@@ -10567,12 +11828,13 @@ module Ddr3ControllerCore (
                                 state <= Ddr3State_WRITE;
                                 cycle <= 7'h0;
                               end else begin
-                                if(when_Ddr3ControllerCore_l1061) begin
+                                if(when_Ddr3ControllerCore_l1114) begin
                                   bestCnt <= best0;
                                   bestPos <= best0Pos;
                                   bestSel <= best0Sel;
                                   bestRot <= best0Rot;
                                   wrMode <= bestMode;
+                                  dbg_missMask <= best0Miss;
                                 end
                                 shiftCalDone <= 1'b1;
                                 dllSweepDone <= 1'b1;
@@ -10586,18 +11848,18 @@ module Ddr3ControllerCore (
                             end
                           end
                           if(scanOn) begin
-                            if(when_Ddr3ControllerCore_l1078) begin
+                            if(when_Ddr3ControllerCore_l1132) begin
                               bestSurveyCnt <= bestCnt;
                               bestSurveySide <= scSide;
                               bestSurveyMag <= scMag;
                             end
-                            if(when_Ddr3ControllerCore_l1085) begin
+                            if(when_Ddr3ControllerCore_l1139) begin
                               `ifndef SYNTHESIS
                                 `ifdef FORMAL
-                                  assert(1'b0); // Ddr3ControllerCore.scala:L1087
+                                  assert(1'b0); // Ddr3ControllerCore.scala:L1141
                                 `else
                                   if(!1'b0) begin
-                                    $display("NOTE RCALIB scan sweep at side=%x mag=%x score=%x", scSide, scMag, bestCnt); // Ddr3ControllerCore.scala:L1087
+                                    $display("NOTE RCALIB scan sweep at side=%x mag=%x score=%x", scSide, scMag, bestCnt); // Ddr3ControllerCore.scala:L1141
                                   end
                                 `endif
                               `endif
@@ -10621,7 +11883,7 @@ module Ddr3ControllerCore (
                               applyArmed <= 1'b0;
                               cycle <= 7'h01;
                             end else begin
-                              if(when_Ddr3ControllerCore_l1094) begin
+                              if(when_Ddr3ControllerCore_l1148) begin
                                 scMag <= (scMag + 7'h02);
                                 rcalib_tries <= 10'h0;
                                 bestCnt <= 4'b0000;
@@ -10638,7 +11900,7 @@ module Ddr3ControllerCore (
                                 applyArmed <= 1'b0;
                                 cycle <= 7'h01;
                               end else begin
-                                if(when_Ddr3ControllerCore_l1099) begin
+                                if(when_Ddr3ControllerCore_l1153) begin
                                   scSide <= 1'b1;
                                   scMag <= 7'h02;
                                   rcalib_tries <= 10'h0;
@@ -10656,7 +11918,7 @@ module Ddr3ControllerCore (
                                   applyArmed <= 1'b0;
                                   cycle <= 7'h01;
                                 end else begin
-                                  if(when_Ddr3ControllerCore_l1106) begin
+                                  if(when_Ddr3ControllerCore_l1160) begin
                                     scMag <= (scMag + 7'h02);
                                     rcalib_tries <= 10'h0;
                                     bestCnt <= 4'b0000;
@@ -10675,10 +11937,10 @@ module Ddr3ControllerCore (
                                   end else begin
                                     `ifndef SYNTHESIS
                                       `ifdef FORMAL
-                                        assert(1'b0); // Ddr3ControllerCore.scala:L1114
+                                        assert(1'b0); // Ddr3ControllerCore.scala:L1168
                                       `else
                                         if(!1'b0) begin
-                                          $display("NOTE RCALIB scan done best side=%x mag=%x score=%x", bestSurveySide, bestSurveyMag, bestSurveyCnt); // Ddr3ControllerCore.scala:L1114
+                                          $display("NOTE RCALIB scan done best side=%x mag=%x score=%x", bestSurveySide, bestSurveyMag, bestSurveyCnt); // Ddr3ControllerCore.scala:L1168
                                         end
                                       `endif
                                     `endif
@@ -10711,7 +11973,7 @@ module Ddr3ControllerCore (
                               bestSurveySide <= 1'b0;
                               bestSurveyMag <= 7'h0;
                               rclksel[0] <= 1'b0;
-                              if(when_Ddr3ControllerCore_l1135) begin
+                              if(when_Ddr3ControllerCore_l1189) begin
                                 dllSweepOn <= 1'b1;
                                 bestCntDll <= 4'b0000;
                                 bestSide <= 1'b0;
@@ -10730,16 +11992,16 @@ module Ddr3ControllerCore (
                                 applyArmed <= 1'b0;
                                 `ifndef SYNTHESIS
                                   `ifdef FORMAL
-                                    assert(1'b0); // Ddr3ControllerCore.scala:L1164
+                                    assert(1'b0); // Ddr3ControllerCore.scala:L1218
                                   `else
                                     if(!1'b0) begin
-                                      $display("NOTE RCALIB window start mag0=%x n=%x", sweepMag0, sweepMagN); // Ddr3ControllerCore.scala:L1164
+                                      $display("NOTE RCALIB window start mag0=%x n=%x", sweepMag0, sweepMagN); // Ddr3ControllerCore.scala:L1218
                                     end
                                   `endif
                                 `endif
                                 cycle <= 7'h01;
                               end else begin
-                                if(when_Ddr3ControllerCore_l1172) begin
+                                if(when_Ddr3ControllerCore_l1226) begin
                                   dllSweepOn <= 1'b1;
                                   bestCntDll <= 4'b0000;
                                   bestSide <= 1'b0;
@@ -10758,10 +12020,10 @@ module Ddr3ControllerCore (
                                   bestCnt <= 4'b0000;
                                   `ifndef SYNTHESIS
                                     `ifdef FORMAL
-                                      assert(1'b0); // Ddr3ControllerCore.scala:L1201
+                                      assert(1'b0); // Ddr3ControllerCore.scala:L1255
                                     `else
                                       if(!1'b0) begin
-                                        $display("NOTE RCALIB scan start"); // Ddr3ControllerCore.scala:L1201
+                                        $display("NOTE RCALIB scan start"); // Ddr3ControllerCore.scala:L1255
                                       end
                                     `endif
                                   `endif
@@ -10785,65 +12047,289 @@ module Ddr3ControllerCore (
                           dllSweepOn <= 1'b0;
                           `ifndef SYNTHESIS
                             `ifdef FORMAL
-                              assert(1'b0); // Ddr3ControllerCore.scala:L1210
+                              assert(1'b0); // Ddr3ControllerCore.scala:L1264
                             `else
                               if(!1'b0) begin
-                                $display("NOTE RCALIB lock best pos=%x sel=%x rot=%x score=%x", bestPos, bestSel, bestRot, bestCnt); // Ddr3ControllerCore.scala:L1210
+                                $display("NOTE RCALIB lock best pos=%x sel=%x rot=%x score=%x", bestPos, bestSel, bestRot, bestCnt); // Ddr3ControllerCore.scala:L1264
                               end
                             `endif
                           `endif
-                          if(when_Ddr3ControllerCore_l1217) begin
-                            if(when_Ddr3ControllerCore_l1219) begin
-                              if(when_Ddr3ControllerCore_l1220) begin
-                                bestWCnt <= bestCnt;
-                                bestWstep <= wstep;
-                                bestWPos <= bestPos;
-                                bestWSel <= bestSel;
-                                bestWRot <= bestRot;
-                                bestWMode <= wrMode;
+                          if(when_Ddr3ControllerCore_l1271) begin
+                            if(diagActive) begin
+                              if(_zz_1[0]) begin
+                                diagScores_0 <= _zz_diagScores_0;
                               end
-                              if(when_Ddr3ControllerCore_l1228) begin
-                                wBase <= wstep;
-                                wTry <= 2'b01;
-                                wstep <= _zz_wstep_6;
-                              end else begin
-                                wTry <= 2'b10;
-                                wstep <= _zz_wstep_7;
+                              if(_zz_1[1]) begin
+                                diagScores_1 <= _zz_diagScores_0;
                               end
-                              wserRstCnt <= 3'b101;
-                              dllSweepDone <= 1'b0;
-                              scanOn <= 1'b0;
-                              shiftCalDone <= 1'b0;
-                              tryMode <= 2'b00;
-                              wrMode <= 2'b00;
-                              bestCnt <= 4'b0000;
-                              rcalib_tries <= 10'h0;
-                              rclkpos <= 2'b00;
-                              rclksel <= 3'b000;
-                              bestRot <= 3'b000;
-                              trainDone <= 1'b1;
-                              needPoison <= 1'b0;
-                              bistReturn <= 1'b1;
-                              state <= Ddr3State_WRITE;
-                              cycle <= 7'h0;
-                            end else begin
-                              if(when_Ddr3ControllerCore_l1249) begin
-                                bestCnt <= bestWCnt;
-                                wstep <= bestWstep;
+                              if(_zz_1[2]) begin
+                                diagScores_2 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[3]) begin
+                                diagScores_3 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[4]) begin
+                                diagScores_4 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[5]) begin
+                                diagScores_5 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[6]) begin
+                                diagScores_6 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[7]) begin
+                                diagScores_7 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[8]) begin
+                                diagScores_8 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[9]) begin
+                                diagScores_9 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[10]) begin
+                                diagScores_10 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[11]) begin
+                                diagScores_11 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[12]) begin
+                                diagScores_12 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[13]) begin
+                                diagScores_13 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[14]) begin
+                                diagScores_14 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[15]) begin
+                                diagScores_15 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[16]) begin
+                                diagScores_16 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[17]) begin
+                                diagScores_17 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[18]) begin
+                                diagScores_18 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[19]) begin
+                                diagScores_19 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[20]) begin
+                                diagScores_20 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[21]) begin
+                                diagScores_21 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[22]) begin
+                                diagScores_22 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[23]) begin
+                                diagScores_23 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[24]) begin
+                                diagScores_24 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[25]) begin
+                                diagScores_25 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[26]) begin
+                                diagScores_26 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[27]) begin
+                                diagScores_27 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[28]) begin
+                                diagScores_28 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[29]) begin
+                                diagScores_29 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[30]) begin
+                                diagScores_30 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[31]) begin
+                                diagScores_31 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[32]) begin
+                                diagScores_32 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[33]) begin
+                                diagScores_33 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[34]) begin
+                                diagScores_34 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[35]) begin
+                                diagScores_35 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[36]) begin
+                                diagScores_36 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[37]) begin
+                                diagScores_37 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[38]) begin
+                                diagScores_38 <= _zz_diagScores_0;
+                              end
+                              if(_zz_1[39]) begin
+                                diagScores_39 <= _zz_diagScores_0;
+                              end
+                              if(when_Ddr3ControllerCore_l1275) begin
+                                diagW <= (diagW + 6'h01);
+                                wstep <= {2'd0, _zz_wstep_8};
                                 wserRstCnt <= 3'b101;
-                                rclkpos <= bestWPos;
-                                rclksel <= bestWSel;
-                                bestPos <= bestWPos;
-                                bestSel <= bestWSel;
-                                bestRot <= bestWRot;
-                                wrMode <= bestWMode;
+                                dllSweepDone <= 1'b0;
+                                scanOn <= 1'b0;
+                                shiftCalDone <= 1'b0;
+                                tryMode <= 2'b00;
+                                wrMode <= 2'b00;
+                                bestCnt <= 4'b0000;
+                                rcalib_tries <= 10'h0;
+                                rclkpos <= 2'b00;
+                                rclksel <= 3'b000;
+                                bestRot <= 3'b000;
+                                trainDone <= 1'b1;
+                                needPoison <= 1'b0;
+                                bistReturn <= 1'b1;
+                                state <= Ddr3State_WRITE;
+                                cycle <= 7'h0;
+                              end else begin
+                                diagActive <= 1'b0;
+                                diagDone <= 1'b1;
+                                wstep <= wlSavedWstep;
+                                wBase <= wlSavedWstep;
+                                wTry <= 6'h0;
+                                wOffMag <= 6'h0;
+                                wOffNeg <= 1'b0;
+                                bestWCnt <= 4'b0000;
+                                dbg_scoreT0 <= 4'b1111;
+                                dbg_scoreT1 <= 4'b1111;
+                                dbg_scoreT2 <= 4'b1111;
+                                dbg_missMask <= 8'h0;
+                                wserRstCnt <= 3'b101;
+                                dllSweepDone <= 1'b0;
+                                scanOn <= 1'b0;
+                                shiftCalDone <= 1'b0;
+                                tryMode <= 2'b00;
+                                wrMode <= 2'b00;
+                                bestCnt <= 4'b0000;
+                                rcalib_tries <= 10'h0;
+                                rclkpos <= 2'b00;
+                                rclksel <= 3'b000;
+                                bestRot <= 3'b000;
+                                trainDone <= 1'b1;
+                                needPoison <= 1'b0;
+                                bistReturn <= 1'b1;
+                                state <= Ddr3State_WRITE;
+                                cycle <= 7'h0;
                               end
-                              rcalib_done <= 1'b1;
-                              nRAS_0 <= CMD_PreCharge[2];
-                              nCAS_0 <= CMD_PreCharge[1];
-                              nWE_0 <= CMD_PreCharge[0];
-                              BA_0 <= 3'b000;
-                              A_0 <= {13'd0, _zz_A_0_14};
+                            end else begin
+                              if(when_Ddr3ControllerCore_l1319) begin
+                                diagActive <= 1'b1;
+                                diagW <= 6'h0;
+                                wstep <= 8'h0;
+                                wserRstCnt <= 3'b101;
+                                dllSweepDone <= 1'b0;
+                                scanOn <= 1'b0;
+                                shiftCalDone <= 1'b0;
+                                tryMode <= 2'b00;
+                                wrMode <= 2'b00;
+                                bestCnt <= 4'b0000;
+                                rcalib_tries <= 10'h0;
+                                rclkpos <= 2'b00;
+                                rclksel <= 3'b000;
+                                bestRot <= 3'b000;
+                                trainDone <= 1'b1;
+                                needPoison <= 1'b0;
+                                bistReturn <= 1'b1;
+                                state <= Ddr3State_WRITE;
+                                cycle <= 7'h0;
+                              end else begin
+                                if(when_Ddr3ControllerCore_l1336) begin
+                                  dbg_scoreT0 <= bestCnt;
+                                end
+                                if(when_Ddr3ControllerCore_l1337) begin
+                                  dbg_scoreT1 <= bestCnt;
+                                end
+                                if(when_Ddr3ControllerCore_l1338) begin
+                                  dbg_scoreT2 <= bestCnt;
+                                end
+                                if(when_Ddr3ControllerCore_l1339) begin
+                                  if(when_Ddr3ControllerCore_l1340) begin
+                                    bestWCnt <= bestCnt;
+                                    bestWstep <= wstep;
+                                    bestWPos <= bestPos;
+                                    bestWSel <= bestSel;
+                                    bestWRot <= bestRot;
+                                    bestWMode <= wrMode;
+                                    bestWMiss <= dbg_missMask;
+                                  end
+                                  if(when_Ddr3ControllerCore_l1350) begin
+                                    wBase <= wstep;
+                                    wTry <= 6'h01;
+                                    wstep <= ((8'h06 <= wstep) ? _zz_wstep_10 : 8'h0);
+                                  end else begin
+                                    if(when_Ddr3ControllerCore_l1354) begin
+                                      wTry <= 6'h02;
+                                      wstep <= ((9'h0ff < _zz_wstep) ? 8'hff : _zz_wstep_11);
+                                      wOffMag <= 6'h02;
+                                      wOffNeg <= 1'b0;
+                                    end else begin
+                                      if(when_Ddr3ControllerCore_l1361) begin
+                                        wTry <= (wTry + 6'h01);
+                                      end
+                                      if(when_Ddr3ControllerCore_l1362) begin
+                                        wstep <= ((9'h0ff < _zz_wstep_1) ? 8'hff : _zz_wstep_12);
+                                        if(when_Ddr3ControllerCore_l1365) begin
+                                          wOffNeg <= 1'b1;
+                                        end else begin
+                                          wOffMag <= _zz_wOffMag;
+                                        end
+                                      end else begin
+                                        wstep <= _zz_wstep_13;
+                                        wOffNeg <= 1'b0;
+                                        wOffMag <= _zz_wOffMag;
+                                      end
+                                    end
+                                  end
+                                  wserRstCnt <= 3'b101;
+                                  dllSweepDone <= 1'b0;
+                                  scanOn <= 1'b0;
+                                  shiftCalDone <= 1'b0;
+                                  tryMode <= 2'b00;
+                                  wrMode <= 2'b00;
+                                  bestCnt <= 4'b0000;
+                                  rcalib_tries <= 10'h0;
+                                  rclkpos <= 2'b00;
+                                  rclksel <= 3'b000;
+                                  bestRot <= 3'b000;
+                                  trainDone <= 1'b1;
+                                  needPoison <= 1'b0;
+                                  bistReturn <= 1'b1;
+                                  state <= Ddr3State_WRITE;
+                                  cycle <= 7'h0;
+                                end else begin
+                                  if(when_Ddr3ControllerCore_l1390) begin
+                                    bestCnt <= bestWCnt;
+                                    wstep <= bestWstep;
+                                    rclkpos <= bestWPos;
+                                    rclksel <= bestWSel;
+                                    bestPos <= bestWPos;
+                                    bestSel <= bestWSel;
+                                    bestRot <= bestWRot;
+                                    wrMode <= bestWMode;
+                                    dbg_missMask <= bestWMiss;
+                                  end
+                                  rcalib_done <= 1'b1;
+                                  nRAS_0 <= CMD_PreCharge[2];
+                                  nCAS_0 <= CMD_PreCharge[1];
+                                  nWE_0 <= CMD_PreCharge[0];
+                                  BA_0 <= 3'b000;
+                                  A_0 <= {13'd0, _zz_A_0_14};
+                                end
+                              end
                             end
                           end else begin
                             nRAS_0 <= CMD_PreCharge[2];
@@ -10927,7 +12413,7 @@ module Ddr3ControllerCore (
                       cycle <= 7'h0;
                     end else begin
                       if(io_req_valid) begin
-                        if(when_Ddr3ControllerCore_l1353) begin
+                        if(when_Ddr3ControllerCore_l1495) begin
                           nRAS_0 <= CMD_PreCharge[2];
                           nCAS_0 <= CMD_PreCharge[1];
                           nWE_0 <= CMD_PreCharge[0];
@@ -10939,7 +12425,7 @@ module Ddr3ControllerCore (
                           cycle <= 7'h01;
                           busy <= 1'b1;
                         end else begin
-                          if(when_Ddr3ControllerCore_l1362) begin
+                          if(when_Ddr3ControllerCore_l1504) begin
                             nRAS_0 <= CMD_BankActivate[2];
                             nCAS_0 <= CMD_BankActivate[1];
                             nWE_0 <= CMD_BankActivate[0];
@@ -10962,6 +12448,7 @@ module Ddr3ControllerCore (
                             cycle <= (_zz_cycle ? 7'h01 : 7'h01);
                           end else begin
                             dqs_hold <= 1'b1;
+                            dqs_hold_hi <= 1'b1;
                             rdStreamOpen <= 1'b1;
                             rdHavePending <= 1'b0;
                             rdExtraCnt <= 6'h0;
@@ -10977,7 +12464,7 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_PRECHARGE : begin
-              if(when_Ddr3ControllerCore_l1394) begin
+              if(when_Ddr3ControllerCore_l1536) begin
                 if(prechForReq) begin
                   prechForReq <= 1'b0;
                   nRAS_0 <= CMD_BankActivate[2];
@@ -11000,6 +12487,7 @@ module Ddr3ControllerCore (
                     cycle <= 7'h01;
                   end else begin
                     dqs_hold <= 1'b1;
+                    dqs_hold_hi <= 1'b1;
                     rdStreamOpen <= 1'b1;
                     rdHavePending <= 1'b0;
                     rdExtraCnt <= 6'h0;
@@ -11020,22 +12508,22 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_READ : begin
-              if(when_Ddr3ControllerCore_l1440) begin
+              if(when_Ddr3ControllerCore_l1582) begin
                 nRAS_2 <= CMD_Read[2];
                 nCAS_2 <= CMD_Read[1];
                 nWE_2 <= CMD_Read[0];
                 BA_2 <= _zz_BA_2;
                 A_2 <= _zz_A_2[13:0];
               end
-              if(when_Ddr3ControllerCore_l1444) begin
+              if(when_Ddr3ControllerCore_l1586) begin
                 nRAS_2 <= CMD_Read[2];
                 nCAS_2 <= CMD_Read[1];
                 nWE_2 <= CMD_Read[0];
                 BA_2 <= _zz_BA_2;
                 A_2 <= _zz_A_2[13:0];
               end
-              if(when_Ddr3ControllerCore_l1449) begin
-                if(when_Ddr3ControllerCore_l1450) begin
+              if(when_Ddr3ControllerCore_l1591) begin
+                if(when_Ddr3ControllerCore_l1592) begin
                   rdHavePending <= 1'b1;
                   rdExtraCnt <= (rdExtraCnt + 6'h01);
                 end else begin
@@ -11047,21 +12535,21 @@ module Ddr3ControllerCore (
               end
               data_ready <= _zz_data_ready;
               rdRspLeft <= (_zz_rdRspLeft - _zz_rdRspLeft_3);
-              if(when_Ddr3ControllerCore_l1468) begin
+              if(when_Ddr3ControllerCore_l1610) begin
                 busy <= 1'b0;
                 state <= Ddr3State_IDLE;
               end
             end
             Ddr3State_WRITE : begin
               if(trainDone) begin
-                if(when_Ddr3ControllerCore_l1483) begin
+                if(when_Ddr3ControllerCore_l1625) begin
                   nRAS_2 <= CMD_Write[2];
                   nCAS_2 <= CMD_Write[1];
                   nWE_2 <= CMD_Write[0];
                   BA_2 <= _zz_BA_2_1;
                   A_2 <= _zz_A_2_6[13:0];
                 end
-                if(when_Ddr3ControllerCore_l1489) begin
+                if(when_Ddr3ControllerCore_l1631) begin
                   case(wrMode)
                     2'b00 : begin
                       dqs_out <= 8'h40;
@@ -11093,7 +12581,7 @@ module Ddr3ControllerCore (
                     end
                   endcase
                 end
-                if(when_Ddr3ControllerCore_l1524) begin
+                if(when_Ddr3ControllerCore_l1666) begin
                   case(wrMode)
                     2'b00 : begin
                       dqs_out <= 8'h55;
@@ -11177,7 +12665,7 @@ module Ddr3ControllerCore (
                     end
                   endcase
                 end
-                if(when_Ddr3ControllerCore_l1610) begin
+                if(when_Ddr3ControllerCore_l1752) begin
                   case(wrMode)
                     2'b00, 2'b01 : begin
                       dqs_out <= 8'h0;
@@ -11208,7 +12696,7 @@ module Ddr3ControllerCore (
                     end
                   endcase
                 end
-                if(when_Ddr3ControllerCore_l1642) begin
+                if(when_Ddr3ControllerCore_l1784) begin
                   trainDone <= 1'b0;
                   if(needPoison) begin
                     state <= Ddr3State_IDLE;
@@ -11219,17 +12707,17 @@ module Ddr3ControllerCore (
                   end
                 end
               end else begin
-                if(when_Ddr3ControllerCore_l1660) begin
+                if(when_Ddr3ControllerCore_l1802) begin
                   nRAS_2 <= CMD_Write[2];
                   nCAS_2 <= CMD_Write[1];
                   nWE_2 <= CMD_Write[0];
                   BA_2 <= _zz_BA_2_1;
                   A_2 <= _zz_A_2_8[13:0];
                 end
-                st1Valid <= when_Ddr3ControllerCore_l1660;
+                st1Valid <= when_Ddr3ControllerCore_l1802;
                 st2Valid <= st1Valid;
                 st3Valid <= st2Valid;
-                if(when_Ddr3ControllerCore_l1672) begin
+                if(when_Ddr3ControllerCore_l1814) begin
                   wrHavePending <= 1'b1;
                   wrExtraCnt <= (wrExtraCnt + 6'h01);
                 end else begin
@@ -11238,7 +12726,7 @@ module Ddr3ControllerCore (
                 end
                 case(wrMode)
                   2'b00 : begin
-                    if(when_Ddr3ControllerCore_l1683) begin
+                    if(when_Ddr3ControllerCore_l1825) begin
                       dqs_out <= 8'h40;
                       dqs_oen <= 4'b0011;
                       dq_oen <= 4'b0111;
@@ -11282,7 +12770,7 @@ module Ddr3ControllerCore (
                     end
                   end
                   2'b01 : begin
-                    if(when_Ddr3ControllerCore_l1713) begin
+                    if(when_Ddr3ControllerCore_l1855) begin
                       dqs_out <= 8'h40;
                       dqs_oen <= 4'b0011;
                       dq_oen <= 4'b0011;
@@ -11334,11 +12822,11 @@ module Ddr3ControllerCore (
                     end
                   end
                   2'b10 : begin
-                    if(when_Ddr3ControllerCore_l1749) begin
+                    if(when_Ddr3ControllerCore_l1891) begin
                       dqs_out <= 8'h0;
                       dqs_oen <= 4'b0111;
                     end else begin
-                      if(when_Ddr3ControllerCore_l1752) begin
+                      if(when_Ddr3ControllerCore_l1894) begin
                         dqs_out <= 8'h55;
                         dqs_oen <= 4'b0000;
                         dq_oen <= 4'b0000;
@@ -11359,7 +12847,7 @@ module Ddr3ControllerCore (
                         dq_out_7 <= st2Req_wdata[111 : 96];
                         dm_out_7 <= (~ st2Req_wstrb[13 : 12]);
                       end else begin
-                        if(when_Ddr3ControllerCore_l1762) begin
+                        if(when_Ddr3ControllerCore_l1904) begin
                           dqs_out <= 8'h55;
                           dqs_oen <= 4'b0000;
                           dq_oen <= 4'b0000;
@@ -11394,7 +12882,7 @@ module Ddr3ControllerCore (
                     end
                   end
                   default : begin
-                    if(when_Ddr3ControllerCore_l1783) begin
+                    if(when_Ddr3ControllerCore_l1925) begin
                       dqs_out <= 8'h54;
                       dqs_oen <= 4'b0000;
                       dq_oen <= 4'b0001;
@@ -11411,7 +12899,7 @@ module Ddr3ControllerCore (
                       dq_out_7 <= st2Req_wdata[79 : 64];
                       dm_out_7 <= (~ st2Req_wstrb[9 : 8]);
                     end else begin
-                      if(when_Ddr3ControllerCore_l1793) begin
+                      if(when_Ddr3ControllerCore_l1935) begin
                         dqs_out <= 8'h55;
                         dqs_oen <= 4'b0000;
                         dq_oen <= 4'b0000;
@@ -11449,21 +12937,21 @@ module Ddr3ControllerCore (
                     end
                   end
                 endcase
-                if(when_Ddr3ControllerCore_l1660) begin
+                if(when_Ddr3ControllerCore_l1802) begin
                   wrCooldown <= ((2'b10 <= wrMode) ? 4'b0101 : 4'b0100);
                 end else begin
-                  if(when_Ddr3ControllerCore_l1821) begin
+                  if(when_Ddr3ControllerCore_l1963) begin
                     wrCooldown <= (wrCooldown - 4'b0001);
                   end
                 end
-                if(when_Ddr3ControllerCore_l1825) begin
+                if(when_Ddr3ControllerCore_l1967) begin
                   busy <= 1'b0;
                   state <= Ddr3State_IDLE;
                 end
               end
             end
             default : begin
-              if(when_Ddr3ControllerCore_l1834) begin
+              if(when_Ddr3ControllerCore_l1976) begin
                 busy <= 1'b0;
                 state <= Ddr3State_IDLE;
               end
@@ -11505,8 +12993,10 @@ module Ddr3ControllerCore (
         dq_out_5 <= 16'h0;
         dq_out_6 <= 16'h0;
         dq_out_7 <= 16'h0;
-        dqs_read <= 4'b0000;
+        dqs_read_lo <= 1'b0;
+        dqs_read_hi <= 1'b0;
         dqs_hold <= 1'b0;
+        dqs_hold_hi <= 1'b0;
         tick_counter <= 17'h0ea60;
         tick <= 1'b0;
         cycle <= 7'h0;
@@ -11548,8 +13038,11 @@ module Ddr3ControllerCore (
         shiftCalDone <= 1'b0;
         tryMode <= 2'b00;
         wCalDone <= 1'b0;
-        wTry <= 2'b00;
+        wTry <= 6'h0;
         wBase <= 8'h0;
+        wOffMag <= 6'h0;
+        wOffNeg <= 1'b0;
+        wlSavedWstep <= 8'h0;
         bestWstep <= 8'h0;
         best0 <= 4'b0000;
         best0Pos <= 2'b00;
@@ -11561,16 +13054,76 @@ module Ddr3ControllerCore (
         bestWSel <= 3'b000;
         bestWRot <= 3'b000;
         bestWMode <= 2'b00;
+        dbg_wlWstep <= 8'h0;
+        dbg_wlFlags <= 2'b00;
+        dbg_scoreT0 <= 4'b1111;
+        dbg_scoreT1 <= 4'b1111;
+        dbg_scoreT2 <= 4'b1111;
+        dbg_missMask <= 8'h0;
+        best0Miss <= 8'h0;
+        bestWMiss <= 8'h0;
+        diagActive <= 1'b0;
+        diagDone <= 1'b0;
+        diagW <= 6'h0;
+        diagScores_0 <= 4'b1111;
+        diagScores_1 <= 4'b1111;
+        diagScores_2 <= 4'b1111;
+        diagScores_3 <= 4'b1111;
+        diagScores_4 <= 4'b1111;
+        diagScores_5 <= 4'b1111;
+        diagScores_6 <= 4'b1111;
+        diagScores_7 <= 4'b1111;
+        diagScores_8 <= 4'b1111;
+        diagScores_9 <= 4'b1111;
+        diagScores_10 <= 4'b1111;
+        diagScores_11 <= 4'b1111;
+        diagScores_12 <= 4'b1111;
+        diagScores_13 <= 4'b1111;
+        diagScores_14 <= 4'b1111;
+        diagScores_15 <= 4'b1111;
+        diagScores_16 <= 4'b1111;
+        diagScores_17 <= 4'b1111;
+        diagScores_18 <= 4'b1111;
+        diagScores_19 <= 4'b1111;
+        diagScores_20 <= 4'b1111;
+        diagScores_21 <= 4'b1111;
+        diagScores_22 <= 4'b1111;
+        diagScores_23 <= 4'b1111;
+        diagScores_24 <= 4'b1111;
+        diagScores_25 <= 4'b1111;
+        diagScores_26 <= 4'b1111;
+        diagScores_27 <= 4'b1111;
+        diagScores_28 <= 4'b1111;
+        diagScores_29 <= 4'b1111;
+        diagScores_30 <= 4'b1111;
+        diagScores_31 <= 4'b1111;
+        diagScores_32 <= 4'b1111;
+        diagScores_33 <= 4'b1111;
+        diagScores_34 <= 4'b1111;
+        diagScores_35 <= 4'b1111;
+        diagScores_36 <= 4'b1111;
+        diagScores_37 <= 4'b1111;
+        diagScores_38 <= 4'b1111;
+        diagScores_39 <= 4'b1111;
         rotScorer_rotScoresReg_0 <= 4'b0000;
+        rotScorer_rotMissReg_0 <= 8'h0;
         rotScorer_rotScoresReg_1 <= 4'b0000;
+        rotScorer_rotMissReg_1 <= 8'h0;
         rotScorer_rotScoresReg_2 <= 4'b0000;
+        rotScorer_rotMissReg_2 <= 8'h0;
         rotScorer_rotScoresReg_3 <= 4'b0000;
+        rotScorer_rotMissReg_3 <= 8'h0;
         rotScorer_rotScoresReg_4 <= 4'b0000;
+        rotScorer_rotMissReg_4 <= 8'h0;
         rotScorer_rotScoresReg_5 <= 4'b0000;
+        rotScorer_rotMissReg_5 <= 8'h0;
         rotScorer_rotScoresReg_6 <= 4'b0000;
+        rotScorer_rotMissReg_6 <= 8'h0;
         rotScorer_rotScoresReg_7 <= 4'b0000;
+        rotScorer_rotMissReg_7 <= 8'h0;
         rotScorer_sweepScore <= 4'b0000;
         rotScorer_sweepRot <= 3'b000;
+        rotScorer_sweepMiss <= 8'h0;
         rotScorer_trainLatch <= 128'h0;
         training <= 1'b1;
         trainDone <= 1'b0;
@@ -11607,7 +13160,7 @@ module Ddr3ControllerCore (
       dqPrevVec_5 <= io_phy_dq_in_5;
       dqPrevVec_6 <= io_phy_dq_in_6;
       dqPrevVec_7 <= io_phy_dq_in_7;
-      if(when_Ddr3ControllerCore_l1997) begin
+      if(when_Ddr3ControllerCore_l2167) begin
         init_done_latched <= 1'b1;
       end
     end
@@ -11615,7 +13168,7 @@ module Ddr3ControllerCore (
 
   always @(posedge io_pclk) begin
     if(io_phy_rst_lock_n) begin
-      if(when_Ddr3ControllerCore_l454) begin
+      if(when_Ddr3ControllerCore_l486) begin
         case(state)
           Ddr3State_RST_WAIT : begin
           end
@@ -11630,13 +13183,13 @@ module Ddr3ControllerCore (
           Ddr3State_READ_CALIB : begin
             case(cycle)
               7'h0e : begin
-                if(!when_Ddr3ControllerCore_l737) begin
+                if(!when_Ddr3ControllerCore_l788) begin
                   if(dllSweepOn) begin
-                    if(!when_Ddr3ControllerCore_l775) begin
-                      if(when_Ddr3ControllerCore_l859) begin
-                        if(!when_Ddr3ControllerCore_l874) begin
-                          if(!when_Ddr3ControllerCore_l899) begin
-                            if(when_Ddr3ControllerCore_l987) begin
+                    if(!when_Ddr3ControllerCore_l826) begin
+                      if(when_Ddr3ControllerCore_l910) begin
+                        if(!when_Ddr3ControllerCore_l925) begin
+                          if(!when_Ddr3ControllerCore_l950) begin
+                            if(when_Ddr3ControllerCore_l1038) begin
                               reqReg_write <= 1'b1;
                               reqReg_addr <= 27'h0;
                               reqReg_wdata <= trainPat;
@@ -11647,16 +13200,16 @@ module Ddr3ControllerCore (
                       end
                     end
                   end else begin
-                    if(when_Ddr3ControllerCore_l1023) begin
-                      if(when_Ddr3ControllerCore_l1030) begin
-                        if(when_Ddr3ControllerCore_l1038) begin
-                          if(when_Ddr3ControllerCore_l1040) begin
+                    if(when_Ddr3ControllerCore_l1075) begin
+                      if(when_Ddr3ControllerCore_l1082) begin
+                        if(when_Ddr3ControllerCore_l1090) begin
+                          if(when_Ddr3ControllerCore_l1092) begin
                             reqReg_write <= 1'b1;
                             reqReg_addr <= 27'h0;
                             reqReg_wdata <= trainPat;
                             reqReg_wstrb <= 16'hffff;
                           end else begin
-                            if(when_Ddr3ControllerCore_l1053) begin
+                            if(when_Ddr3ControllerCore_l1106) begin
                               reqReg_write <= 1'b1;
                               reqReg_addr <= 27'h0;
                               reqReg_wdata <= trainPat;
@@ -11671,8 +13224,8 @@ module Ddr3ControllerCore (
                         end
                         if(!scanOn) begin
                           if(shiftCalDone) begin
-                            if(!when_Ddr3ControllerCore_l1135) begin
-                              if(when_Ddr3ControllerCore_l1172) begin
+                            if(!when_Ddr3ControllerCore_l1189) begin
+                              if(when_Ddr3ControllerCore_l1226) begin
                                 reqReg_write <= 1'b1;
                                 reqReg_addr <= 27'h0;
                                 reqReg_wdata <= trainPat;
@@ -11682,12 +13235,33 @@ module Ddr3ControllerCore (
                           end
                         end
                       end else begin
-                        if(when_Ddr3ControllerCore_l1217) begin
-                          if(when_Ddr3ControllerCore_l1219) begin
-                            reqReg_write <= 1'b1;
-                            reqReg_addr <= 27'h0;
-                            reqReg_wdata <= trainPat;
-                            reqReg_wstrb <= 16'hffff;
+                        if(when_Ddr3ControllerCore_l1271) begin
+                          if(diagActive) begin
+                            if(when_Ddr3ControllerCore_l1275) begin
+                              reqReg_write <= 1'b1;
+                              reqReg_addr <= 27'h0;
+                              reqReg_wdata <= trainPat;
+                              reqReg_wstrb <= 16'hffff;
+                            end else begin
+                              reqReg_write <= 1'b1;
+                              reqReg_addr <= 27'h0;
+                              reqReg_wdata <= trainPat;
+                              reqReg_wstrb <= 16'hffff;
+                            end
+                          end else begin
+                            if(when_Ddr3ControllerCore_l1319) begin
+                              reqReg_write <= 1'b1;
+                              reqReg_addr <= 27'h0;
+                              reqReg_wdata <= trainPat;
+                              reqReg_wstrb <= 16'hffff;
+                            end else begin
+                              if(when_Ddr3ControllerCore_l1339) begin
+                                reqReg_write <= 1'b1;
+                                reqReg_addr <= 27'h0;
+                                reqReg_wdata <= trainPat;
+                                reqReg_wstrb <= 16'hffff;
+                              end
+                            end
                           end
                         end
                       end
@@ -11733,8 +13307,8 @@ module Ddr3ControllerCore (
           Ddr3State_PRECHARGE : begin
           end
           Ddr3State_READ : begin
-            if(when_Ddr3ControllerCore_l1449) begin
-              if(when_Ddr3ControllerCore_l1450) begin
+            if(when_Ddr3ControllerCore_l1591) begin
+              if(when_Ddr3ControllerCore_l1592) begin
                 reqReg_write <= io_req_payload_write;
                 reqReg_addr <= io_req_payload_addr;
                 reqReg_wdata <= io_req_payload_wdata;
@@ -11744,7 +13318,7 @@ module Ddr3ControllerCore (
           end
           Ddr3State_WRITE : begin
             if(!trainDone) begin
-              if(when_Ddr3ControllerCore_l1660) begin
+              if(when_Ddr3ControllerCore_l1802) begin
                 st1Req_write <= reqReg_write;
                 st1Req_addr <= reqReg_addr;
                 st1Req_wdata <= reqReg_wdata;
@@ -11758,7 +13332,7 @@ module Ddr3ControllerCore (
               st3Req_addr <= st2Req_addr;
               st3Req_wdata <= st2Req_wdata;
               st3Req_wstrb <= st2Req_wstrb;
-              if(when_Ddr3ControllerCore_l1672) begin
+              if(when_Ddr3ControllerCore_l1814) begin
                 reqReg_write <= io_req_payload_write;
                 reqReg_addr <= io_req_payload_addr;
                 reqReg_wdata <= io_req_payload_wdata;

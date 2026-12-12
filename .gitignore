@@ -11,8 +11,9 @@ out/
 .idea/
 .vscode/
 
-# Gowin EDA flow outputs
+# Gowin EDA & Open-Source flow outputs
 build_eda/
+build_oss/
 
 # Simulation artifacts & traces
 archives/simulation/*.vvp

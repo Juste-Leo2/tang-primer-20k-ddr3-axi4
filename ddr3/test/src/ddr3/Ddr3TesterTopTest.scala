@@ -35,6 +35,7 @@ class Ddr3TesterSimHarness(val axiConfig: Axi4Config, val config: Ddr3Config, va
   engine.io.best_rot         := core.io.best_rot
   engine.io.best_score       := core.io.best_score
   engine.io.dbg_state        := core.io.dbg_state
+  engine.io.dbg_cal          := core.io.dbg_cal
 
   io.uart_tx   := engine.io.uart_tx
   io.test_pass := engine.io.test_pass
