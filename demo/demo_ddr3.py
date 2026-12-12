@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Plug-and-play PC <-> Tang Primer 20K DDR3 demo over UART (pyserial):
-1. Optional --flash using the prebuilt demo/Ddr3UartDemoTop.fs (no Gowin/Mill needed)
+1. Optional --flash using the prebuilt demo/Ddr3UartDemoTop_oss.fs (default, --oss) or Ddr3UartDemoTop_ide.fs (--ide)
 2. RGB image + text round-trip verified in physical DDR3 and displayed in terminal
 3. Live AXI4 DDR3 throughput graph (MB/s + peaks) sampled from FPGA cycle counters
 
@@ -21,7 +21,8 @@ import serial
 
 DEMO_DIR = Path(__file__).resolve().parent
 REPO_DIR = DEMO_DIR.parent
-DEFAULT_FS = DEMO_DIR / "Ddr3UartDemoTop.fs"
+DEFAULT_OSS_FS = DEMO_DIR / "Ddr3UartDemoTop_oss.fs"
+DEFAULT_IDE_FS = DEMO_DIR / "Ddr3UartDemoTop_ide.fs"
 
 PCLK_HZ = 75_937_500
 MAX_BURST_BYTES = 2048
@@ -220,8 +221,11 @@ def bar_and_spark(val: float, peak: float, hist: deque[float], ceiling: float = 
 def main() -> int:
     os.system("")
     ap = argparse.ArgumentParser(description="PC <-> Tang Primer 20K DDR3 UART demo + live bandwidth graph")
-    ap.add_argument("--flash", action="store_true", help="Flash demo/Ddr3UartDemoTop.fs to FPGA SRAM first")
-    ap.add_argument("--fs", type=Path, default=DEFAULT_FS, help="Bitstream .fs path for --flash")
+    ap.add_argument("--flash", action="store_true", help="Flash prebuilt demo bitstream to FPGA SRAM first")
+    src_grp = ap.add_mutually_exclusive_group()
+    src_grp.add_argument("--oss", action="store_true", help="Use open-source bitstream demo/Ddr3UartDemoTop_oss.fs (default)")
+    src_grp.add_argument("--ide", "--IDE", dest="ide", action="store_true", help="Use Gowin IDE bitstream demo/Ddr3UartDemoTop_ide.fs")
+    ap.add_argument("--fs", type=Path, default=None, help="Override bitstream .fs path for --flash")
     ap.add_argument("--port", default="COM8", help="Serial port (default: COM8)")
     ap.add_argument("--baud", type=int, default=115200, help="UART baud rate (default: 115200)")
     ap.add_argument("--samples", type=int, default=30, help="Live throughput samples (default: 30)")
@@ -232,7 +236,8 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.flash:
-        flash_demo(args.fs)
+        fs_path = args.fs if args.fs is not None else (DEFAULT_IDE_FS if args.ide else DEFAULT_OSS_FS)
+        flash_demo(fs_path)
 
     with serial.Serial(args.port, args.baud, timeout=2.0) as ser:
         ping_ddr3(ser)
