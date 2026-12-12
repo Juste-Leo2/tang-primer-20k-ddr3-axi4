@@ -37,7 +37,7 @@ Ready-to-run bitstreams + pyserial visualizer in [demo/](demo/) (**no Mill, Gowi
 .\run-demo.bat --IDE
 ```
 
-> **Board tip:** if you re-flash SRAM repeatedly while the board stays powered and observe a data/calibration glitch, unplug and replug the USB cable to power-cycle the SDRAM/PHY cleanly before running `--flash`.
+> **Board & Windows driver tip:** if you re-flash SRAM repeatedly while the board stays powered and observe a data/calibration glitch, unplug and replug the USB cable to power-cycle the SDRAM/PHY cleanly. If Windows does not detect the JTAG programmer (`openFPGALoader`), use **[Zadig](https://zadig.akeo.ie/)** to install **WinUSB** on the JTAG interface only (keep the UART/COM interface on the default USB Serial driver).
 
 ## Documentation
 
