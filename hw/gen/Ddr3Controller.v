@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : Ddr3Controller
-// Git hash  : 047b8346c9f8c92a65187349d028508eb287ea09
-// Date      : 12/12/2026, 16:23:47
+// Git hash  : a0549dcfa50ad245d10dda0522c6b0dd7ecbb871
+// Date      : 12/12/2026, 17:27:41
 
 `timescale 1ns/1ps
 
@@ -138,7 +138,7 @@ module Ddr3Controller (
   wire                phy_io_pad_DDR3_CKE;
   wire                phy_io_pad_DDR3_nRESET;
   wire                phy_io_pad_DDR3_ODT;
-  wire                _zz_when_Ddr3ControllerCore_l2183;
+  wire                _zz_when_Ddr3ControllerCore_l2023;
 
   Ddr3ControllerCore coreArea_core (
     .io_req_valid                      (io_req_valid                             ), //i
@@ -229,7 +229,7 @@ module Ddr3Controller (
     .io_phy_CKE                        (coreArea_core_io_phy_CKE                 ), //o
     .io_phy_resetn_delay               (coreArea_core_io_phy_resetn_delay        ), //o
     .io_phy_wser_rst                   (coreArea_core_io_phy_wser_rst            ), //o
-    ._zz_when_Ddr3ControllerCore_l2183 (_zz_when_Ddr3ControllerCore_l2183        ), //i
+    ._zz_when_Ddr3ControllerCore_l2023 (_zz_when_Ddr3ControllerCore_l2023        ), //i
     .io_pclk                           (io_pclk                                  )  //i
   );
   GowinDdr3Phy phy (
@@ -320,7 +320,7 @@ module Ddr3Controller (
     .io_pad_DDR3_nRESET (phy_io_pad_DDR3_nRESET               ), //o
     .io_pad_DDR3_ODT    (phy_io_pad_DDR3_ODT                  )  //o
   );
-  assign _zz_when_Ddr3ControllerCore_l2183 = (! io_resetn);
+  assign _zz_when_Ddr3ControllerCore_l2023 = (! io_resetn);
   assign io_pad_DDR3_DM = phy_io_pad_DDR3_DM;
   assign io_pad_DDR3_A = phy_io_pad_DDR3_A;
   assign io_pad_DDR3_BA = phy_io_pad_DDR3_BA;
@@ -3287,7 +3287,7 @@ module Ddr3ControllerCore (
   output wire          io_phy_CKE,
   output wire          io_phy_resetn_delay,
   output wire          io_phy_wser_rst,
-  input  wire          _zz_when_Ddr3ControllerCore_l2183,
+  input  wire          _zz_when_Ddr3ControllerCore_l2023,
   input  wire          io_pclk
 );
   localparam Ddr3State_RST_WAIT = 4'd0;
@@ -3562,39 +3562,6 @@ module Ddr3ControllerCore (
   wire       [15:0]   _zz_A_2_6;
   wire       [15:0]   _zz_A_2_7;
   wire       [15:0]   _zz_A_2_8;
-  wire       [15:0]   _zz_A_2_9;
-  wire       [3:0]    _zz__zz_rdataVec_0;
-  wire       [3:0]    _zz__zz_rdataVec_0_1;
-  reg        [15:0]   _zz_rdataVec_0_1;
-  reg        [15:0]   _zz_rdataVec_0_2;
-  wire       [3:0]    _zz__zz_rdataVec_1;
-  wire       [3:0]    _zz__zz_rdataVec_1_1;
-  reg        [15:0]   _zz_rdataVec_1_1;
-  reg        [15:0]   _zz_rdataVec_1_2;
-  wire       [3:0]    _zz__zz_rdataVec_2;
-  wire       [3:0]    _zz__zz_rdataVec_2_1;
-  reg        [15:0]   _zz_rdataVec_2_1;
-  reg        [15:0]   _zz_rdataVec_2_2;
-  wire       [3:0]    _zz__zz_rdataVec_3;
-  wire       [3:0]    _zz__zz_rdataVec_3_1;
-  reg        [15:0]   _zz_rdataVec_3_1;
-  reg        [15:0]   _zz_rdataVec_3_2;
-  wire       [3:0]    _zz__zz_rdataVec_4;
-  wire       [3:0]    _zz__zz_rdataVec_4_1;
-  reg        [15:0]   _zz_rdataVec_4_1;
-  reg        [15:0]   _zz_rdataVec_4_2;
-  wire       [3:0]    _zz__zz_rdataVec_5;
-  wire       [3:0]    _zz__zz_rdataVec_5_1;
-  reg        [15:0]   _zz_rdataVec_5_1;
-  reg        [15:0]   _zz_rdataVec_5_2;
-  wire       [3:0]    _zz__zz_rdataVec_6;
-  wire       [3:0]    _zz__zz_rdataVec_6_1;
-  reg        [15:0]   _zz_rdataVec_6_1;
-  reg        [15:0]   _zz_rdataVec_6_2;
-  wire       [3:0]    _zz__zz_rdataVec_7;
-  wire       [3:0]    _zz__zz_rdataVec_7_1;
-  reg        [15:0]   _zz_rdataVec_7_1;
-  reg        [15:0]   _zz_rdataVec_7_2;
   wire       [2:0]    CMD_SetModeReg;
   wire       [2:0]    CMD_AutoRefresh;
   wire       [2:0]    CMD_PreCharge;
@@ -4009,24 +3976,20 @@ module Ddr3ControllerCore (
   wire                _zz_data_ready;
   wire                when_Ddr3ControllerCore_l1624;
   wire       [9:0]    _zz_A_2_1;
-  wire       [2:0]    _zz_BA_2_1;
-  wire                when_Ddr3ControllerCore_l1639;
-  wire                when_Ddr3ControllerCore_l1645;
+  wire                _zz_when_Ddr3ControllerCore_l1641;
+  wire                when_Ddr3ControllerCore_l1641;
+  wire                when_Ddr3ControllerCore_l1665;
+  wire                when_Ddr3ControllerCore_l1654;
+  wire                when_Ddr3ControllerCore_l1676;
   wire                when_Ddr3ControllerCore_l1680;
-  wire                when_Ddr3ControllerCore_l1766;
+  wire                when_Ddr3ControllerCore_l1688;
+  wire                when_Ddr3ControllerCore_l1718;
+  wire                when_Ddr3ControllerCore_l1754;
+  wire                when_Ddr3ControllerCore_l1757;
+  wire                when_Ddr3ControllerCore_l1767;
+  wire                when_Ddr3ControllerCore_l1788;
   wire                when_Ddr3ControllerCore_l1798;
-  wire                when_Ddr3ControllerCore_l1816;
-  wire                when_Ddr3ControllerCore_l1828;
-  wire                when_Ddr3ControllerCore_l1839;
-  wire                when_Ddr3ControllerCore_l1869;
-  wire                when_Ddr3ControllerCore_l1905;
-  wire                when_Ddr3ControllerCore_l1908;
-  wire                when_Ddr3ControllerCore_l1918;
-  wire                when_Ddr3ControllerCore_l1939;
-  wire                when_Ddr3ControllerCore_l1949;
-  wire                when_Ddr3ControllerCore_l1977;
-  wire                when_Ddr3ControllerCore_l1981;
-  wire                when_Ddr3ControllerCore_l1990;
+  wire                when_Ddr3ControllerCore_l1827;
   reg        [15:0]   dqPrevVec_0;
   reg        [15:0]   dqPrevVec_1;
   reg        [15:0]   dqPrevVec_2;
@@ -4035,7 +3998,29 @@ module Ddr3ControllerCore (
   reg        [15:0]   dqPrevVec_5;
   reg        [15:0]   dqPrevVec_6;
   reg        [15:0]   dqPrevVec_7;
-  wire                needRotSplit;
+  wire       [15:0]   selVec_1;
+  wire       [15:0]   selVec_2;
+  wire       [15:0]   selVec_3;
+  wire       [15:0]   selVec_4;
+  wire       [15:0]   selVec_5;
+  wire       [15:0]   selVec_6;
+  wire       [15:0]   selVec_7;
+  wire       [15:0]   rotS0_0;
+  wire       [15:0]   rotS0_1;
+  wire       [15:0]   rotS0_2;
+  wire       [15:0]   rotS0_3;
+  wire       [15:0]   rotS0_4;
+  wire       [15:0]   rotS0_5;
+  wire       [15:0]   rotS0_6;
+  wire       [15:0]   rotS0_7;
+  wire       [15:0]   rotS1_0;
+  wire       [15:0]   rotS1_1;
+  wire       [15:0]   rotS1_2;
+  wire       [15:0]   rotS1_3;
+  wire       [15:0]   rotS1_4;
+  wire       [15:0]   rotS1_5;
+  wire       [15:0]   rotS1_6;
+  wire       [15:0]   rotS1_7;
   wire       [15:0]   rdataVec_0;
   wire       [15:0]   rdataVec_1;
   wire       [15:0]   rdataVec_2;
@@ -4044,15 +4029,7 @@ module Ddr3ControllerCore (
   wire       [15:0]   rdataVec_5;
   wire       [15:0]   rdataVec_6;
   wire       [15:0]   rdataVec_7;
-  wire       [2:0]    _zz_rdataVec_0;
-  wire       [2:0]    _zz_rdataVec_1;
-  wire       [2:0]    _zz_rdataVec_2;
-  wire       [2:0]    _zz_rdataVec_3;
-  wire       [2:0]    _zz_rdataVec_4;
-  wire       [2:0]    _zz_rdataVec_5;
-  wire       [2:0]    _zz_rdataVec_6;
-  wire       [2:0]    _zz_rdataVec_7;
-  wire                when_Ddr3ControllerCore_l2183;
+  wire                when_Ddr3ControllerCore_l2023;
   `ifndef SYNTHESIS
   reg [111:0] state_string;
   `endif
@@ -4314,26 +4291,9 @@ module Ddr3ControllerCore (
   assign _zz_rdRspLeft_4 = _zz_data_ready;
   assign _zz_rdRspLeft_3 = {5'd0, _zz_rdRspLeft_4};
   assign _zz_when_Ddr3ControllerCore_l1624_1 = (_zz_when_Ddr3ControllerCore_l1624 + 7'h02);
-  assign _zz_A_2_6 = (_zz_A_2_7 | 16'h1400);
+  assign _zz_A_2_6 = (trainDone ? (_zz_A_2_7 | 16'h1400) : (_zz_A_2_8 | 16'h1000));
   assign _zz_A_2_7 = {6'd0, _zz_A_2_1};
-  assign _zz_A_2_8 = (_zz_A_2_9 | 16'h1000);
-  assign _zz_A_2_9 = {6'd0, _zz_A_2_1};
-  assign _zz__zz_rdataVec_0 = (4'b0000 - _zz__zz_rdataVec_0_1);
-  assign _zz__zz_rdataVec_0_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_1 = (4'b0001 - _zz__zz_rdataVec_1_1);
-  assign _zz__zz_rdataVec_1_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_2 = (4'b0010 - _zz__zz_rdataVec_2_1);
-  assign _zz__zz_rdataVec_2_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_3 = (4'b0011 - _zz__zz_rdataVec_3_1);
-  assign _zz__zz_rdataVec_3_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_4 = (4'b0100 - _zz__zz_rdataVec_4_1);
-  assign _zz__zz_rdataVec_4_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_5 = (4'b0101 - _zz__zz_rdataVec_5_1);
-  assign _zz__zz_rdataVec_5_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_6 = (4'b0110 - _zz__zz_rdataVec_6_1);
-  assign _zz__zz_rdataVec_6_1 = {1'd0, bestRot};
-  assign _zz__zz_rdataVec_7 = (4'b0111 - _zz__zz_rdataVec_7_1);
-  assign _zz__zz_rdataVec_7_1 = {1'd0, bestRot};
+  assign _zz_A_2_8 = {6'd0, _zz_A_2_1};
   always @(*) begin
     case(rotScorer_topIdx)
       3'b000 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_0;
@@ -4344,302 +4304,6 @@ module Ddr3ControllerCore (
       3'b101 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_5;
       3'b110 : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_6;
       default : _zz_rotScorer_sweepMiss = rotScorer_rotMissReg_7;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_0)
-      3'b000 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_0;
-        _zz_rdataVec_0_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_1;
-        _zz_rdataVec_0_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_2;
-        _zz_rdataVec_0_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_3;
-        _zz_rdataVec_0_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_4;
-        _zz_rdataVec_0_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_5;
-        _zz_rdataVec_0_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_0_1 = dqPrevVec_6;
-        _zz_rdataVec_0_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_0_1 = dqPrevVec_7;
-        _zz_rdataVec_0_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_1)
-      3'b000 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_0;
-        _zz_rdataVec_1_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_1;
-        _zz_rdataVec_1_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_2;
-        _zz_rdataVec_1_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_3;
-        _zz_rdataVec_1_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_4;
-        _zz_rdataVec_1_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_5;
-        _zz_rdataVec_1_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_1_1 = dqPrevVec_6;
-        _zz_rdataVec_1_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_1_1 = dqPrevVec_7;
-        _zz_rdataVec_1_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_2)
-      3'b000 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_0;
-        _zz_rdataVec_2_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_1;
-        _zz_rdataVec_2_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_2;
-        _zz_rdataVec_2_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_3;
-        _zz_rdataVec_2_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_4;
-        _zz_rdataVec_2_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_5;
-        _zz_rdataVec_2_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_2_1 = dqPrevVec_6;
-        _zz_rdataVec_2_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_2_1 = dqPrevVec_7;
-        _zz_rdataVec_2_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_3)
-      3'b000 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_0;
-        _zz_rdataVec_3_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_1;
-        _zz_rdataVec_3_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_2;
-        _zz_rdataVec_3_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_3;
-        _zz_rdataVec_3_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_4;
-        _zz_rdataVec_3_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_5;
-        _zz_rdataVec_3_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_3_1 = dqPrevVec_6;
-        _zz_rdataVec_3_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_3_1 = dqPrevVec_7;
-        _zz_rdataVec_3_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_4)
-      3'b000 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_0;
-        _zz_rdataVec_4_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_1;
-        _zz_rdataVec_4_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_2;
-        _zz_rdataVec_4_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_3;
-        _zz_rdataVec_4_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_4;
-        _zz_rdataVec_4_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_5;
-        _zz_rdataVec_4_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_4_1 = dqPrevVec_6;
-        _zz_rdataVec_4_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_4_1 = dqPrevVec_7;
-        _zz_rdataVec_4_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_5)
-      3'b000 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_0;
-        _zz_rdataVec_5_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_1;
-        _zz_rdataVec_5_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_2;
-        _zz_rdataVec_5_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_3;
-        _zz_rdataVec_5_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_4;
-        _zz_rdataVec_5_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_5;
-        _zz_rdataVec_5_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_5_1 = dqPrevVec_6;
-        _zz_rdataVec_5_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_5_1 = dqPrevVec_7;
-        _zz_rdataVec_5_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_6)
-      3'b000 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_0;
-        _zz_rdataVec_6_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_1;
-        _zz_rdataVec_6_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_2;
-        _zz_rdataVec_6_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_3;
-        _zz_rdataVec_6_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_4;
-        _zz_rdataVec_6_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_5;
-        _zz_rdataVec_6_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_6_1 = dqPrevVec_6;
-        _zz_rdataVec_6_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_6_1 = dqPrevVec_7;
-        _zz_rdataVec_6_2 = io_phy_dq_in_7;
-      end
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_rdataVec_7)
-      3'b000 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_0;
-        _zz_rdataVec_7_2 = io_phy_dq_in_0;
-      end
-      3'b001 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_1;
-        _zz_rdataVec_7_2 = io_phy_dq_in_1;
-      end
-      3'b010 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_2;
-        _zz_rdataVec_7_2 = io_phy_dq_in_2;
-      end
-      3'b011 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_3;
-        _zz_rdataVec_7_2 = io_phy_dq_in_3;
-      end
-      3'b100 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_4;
-        _zz_rdataVec_7_2 = io_phy_dq_in_4;
-      end
-      3'b101 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_5;
-        _zz_rdataVec_7_2 = io_phy_dq_in_5;
-      end
-      3'b110 : begin
-        _zz_rdataVec_7_1 = dqPrevVec_6;
-        _zz_rdataVec_7_2 = io_phy_dq_in_6;
-      end
-      default : begin
-        _zz_rdataVec_7_1 = dqPrevVec_7;
-        _zz_rdataVec_7_2 = io_phy_dq_in_7;
-      end
     endcase
   end
 
@@ -4978,41 +4642,51 @@ module Ddr3ControllerCore (
   assign _zz_data_ready = ((_zz_when_Ddr3ControllerCore_l1624 <= cycle) && (rdRspLeft != 6'h0));
   assign when_Ddr3ControllerCore_l1624 = (((((! rdStreamOpen) && (! rdHavePending)) && (rdRspLeft == 6'h0)) && (! data_ready)) && (_zz_when_Ddr3ControllerCore_l1624_1 <= cycle));
   assign _zz_A_2_1 = {reqReg_addr[6 : 0],3'b000};
-  assign _zz_BA_2_1 = reqReg_addr[23 : 21];
-  assign when_Ddr3ControllerCore_l1639 = (cycle == 7'h01);
-  assign when_Ddr3ControllerCore_l1645 = (cycle == 7'h02);
-  assign when_Ddr3ControllerCore_l1680 = (cycle == 7'h03);
-  assign when_Ddr3ControllerCore_l1766 = (cycle == 7'h04);
-  assign when_Ddr3ControllerCore_l1798 = (cycle == ((2'b10 <= wrMode) ? 7'h08 : 7'h07));
-  assign when_Ddr3ControllerCore_l1816 = ((cycle == 7'h01) || wrHavePending);
-  assign when_Ddr3ControllerCore_l1828 = (canAcceptWrStream && io_req_valid);
-  assign when_Ddr3ControllerCore_l1839 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1869 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1905 = (st1Valid && (! st2Valid));
-  assign when_Ddr3ControllerCore_l1908 = (st2Valid && (! st3Valid));
-  assign when_Ddr3ControllerCore_l1918 = (st3Valid && st2Valid);
-  assign when_Ddr3ControllerCore_l1939 = (st2Valid && (! st3Valid));
-  assign when_Ddr3ControllerCore_l1949 = (st3Valid && st2Valid);
-  assign when_Ddr3ControllerCore_l1977 = (wrCooldown != 4'b0000);
-  assign when_Ddr3ControllerCore_l1981 = (((((! when_Ddr3ControllerCore_l1816) && (! st1Valid)) && (! st2Valid)) && (! st3Valid)) && (wrCooldown == 4'b0000));
-  assign when_Ddr3ControllerCore_l1990 = (cycle == 7'h10);
-  assign needRotSplit = (bestRot != 3'b000);
-  assign _zz_rdataVec_0 = _zz__zz_rdataVec_0[2 : 0];
-  assign rdataVec_0 = ((needRotSplit && (3'b000 < bestRot)) ? _zz_rdataVec_0_1 : _zz_rdataVec_0_2);
-  assign _zz_rdataVec_1 = _zz__zz_rdataVec_1[2 : 0];
-  assign rdataVec_1 = ((needRotSplit && (3'b001 < bestRot)) ? _zz_rdataVec_1_1 : _zz_rdataVec_1_2);
-  assign _zz_rdataVec_2 = _zz__zz_rdataVec_2[2 : 0];
-  assign rdataVec_2 = ((needRotSplit && (3'b010 < bestRot)) ? _zz_rdataVec_2_1 : _zz_rdataVec_2_2);
-  assign _zz_rdataVec_3 = _zz__zz_rdataVec_3[2 : 0];
-  assign rdataVec_3 = ((needRotSplit && (3'b011 < bestRot)) ? _zz_rdataVec_3_1 : _zz_rdataVec_3_2);
-  assign _zz_rdataVec_4 = _zz__zz_rdataVec_4[2 : 0];
-  assign rdataVec_4 = ((needRotSplit && (3'b100 < bestRot)) ? _zz_rdataVec_4_1 : _zz_rdataVec_4_2);
-  assign _zz_rdataVec_5 = _zz__zz_rdataVec_5[2 : 0];
-  assign rdataVec_5 = ((needRotSplit && (3'b101 < bestRot)) ? _zz_rdataVec_5_1 : _zz_rdataVec_5_2);
-  assign _zz_rdataVec_6 = _zz__zz_rdataVec_6[2 : 0];
-  assign rdataVec_6 = ((needRotSplit && (3'b110 < bestRot)) ? _zz_rdataVec_6_1 : _zz_rdataVec_6_2);
-  assign _zz_rdataVec_7 = _zz__zz_rdataVec_7[2 : 0];
-  assign rdataVec_7 = ((needRotSplit && (3'b111 < bestRot)) ? _zz_rdataVec_7_1 : _zz_rdataVec_7_2);
+  assign _zz_when_Ddr3ControllerCore_l1641 = (cycle == 7'h01);
+  assign when_Ddr3ControllerCore_l1641 = (trainDone ? _zz_when_Ddr3ControllerCore_l1641 : (_zz_when_Ddr3ControllerCore_l1641 || wrHavePending));
+  assign when_Ddr3ControllerCore_l1665 = (((! trainDone) && canAcceptWrStream) && io_req_valid);
+  assign when_Ddr3ControllerCore_l1654 = (cycle == ((2'b10 <= wrMode) ? 7'h08 : 7'h07));
+  assign when_Ddr3ControllerCore_l1676 = (wrCooldown != 4'b0000);
+  assign when_Ddr3ControllerCore_l1680 = (((((! when_Ddr3ControllerCore_l1641) && (! st1Valid)) && (! st2Valid)) && (! st3Valid)) && (wrCooldown == 4'b0000));
+  assign when_Ddr3ControllerCore_l1688 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1718 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1754 = (st1Valid && (! st2Valid));
+  assign when_Ddr3ControllerCore_l1757 = (st2Valid && (! st3Valid));
+  assign when_Ddr3ControllerCore_l1767 = (st3Valid && st2Valid);
+  assign when_Ddr3ControllerCore_l1788 = (st2Valid && (! st3Valid));
+  assign when_Ddr3ControllerCore_l1798 = (st3Valid && st2Valid);
+  assign when_Ddr3ControllerCore_l1827 = (cycle == 7'h10);
+  assign selVec_1 = ((3'b111 <= bestRot) ? dqPrevVec_1 : io_phy_dq_in_1);
+  assign selVec_2 = ((3'b110 <= bestRot) ? dqPrevVec_2 : io_phy_dq_in_2);
+  assign selVec_3 = ((3'b101 <= bestRot) ? dqPrevVec_3 : io_phy_dq_in_3);
+  assign selVec_4 = ((3'b100 <= bestRot) ? dqPrevVec_4 : io_phy_dq_in_4);
+  assign selVec_5 = ((3'b011 <= bestRot) ? dqPrevVec_5 : io_phy_dq_in_5);
+  assign selVec_6 = ((3'b010 <= bestRot) ? dqPrevVec_6 : io_phy_dq_in_6);
+  assign selVec_7 = ((3'b001 <= bestRot) ? dqPrevVec_7 : io_phy_dq_in_7);
+  assign rotS0_0 = (bestRot[0] ? selVec_7 : io_phy_dq_in_0);
+  assign rotS0_1 = (bestRot[0] ? io_phy_dq_in_0 : selVec_1);
+  assign rotS0_2 = (bestRot[0] ? selVec_1 : selVec_2);
+  assign rotS0_3 = (bestRot[0] ? selVec_2 : selVec_3);
+  assign rotS0_4 = (bestRot[0] ? selVec_3 : selVec_4);
+  assign rotS0_5 = (bestRot[0] ? selVec_4 : selVec_5);
+  assign rotS0_6 = (bestRot[0] ? selVec_5 : selVec_6);
+  assign rotS0_7 = (bestRot[0] ? selVec_6 : selVec_7);
+  assign rotS1_0 = (bestRot[1] ? rotS0_6 : rotS0_0);
+  assign rotS1_1 = (bestRot[1] ? rotS0_7 : rotS0_1);
+  assign rotS1_2 = (bestRot[1] ? rotS0_0 : rotS0_2);
+  assign rotS1_3 = (bestRot[1] ? rotS0_1 : rotS0_3);
+  assign rotS1_4 = (bestRot[1] ? rotS0_2 : rotS0_4);
+  assign rotS1_5 = (bestRot[1] ? rotS0_3 : rotS0_5);
+  assign rotS1_6 = (bestRot[1] ? rotS0_4 : rotS0_6);
+  assign rotS1_7 = (bestRot[1] ? rotS0_5 : rotS0_7);
+  assign rdataVec_0 = (bestRot[2] ? rotS1_4 : rotS1_0);
+  assign rdataVec_1 = (bestRot[2] ? rotS1_5 : rotS1_1);
+  assign rdataVec_2 = (bestRot[2] ? rotS1_6 : rotS1_2);
+  assign rdataVec_3 = (bestRot[2] ? rotS1_7 : rotS1_3);
+  assign rdataVec_4 = (bestRot[2] ? rotS1_0 : rotS1_4);
+  assign rdataVec_5 = (bestRot[2] ? rotS1_1 : rotS1_5);
+  assign rdataVec_6 = (bestRot[2] ? rotS1_2 : rotS1_6);
+  assign rdataVec_7 = (bestRot[2] ? rotS1_3 : rotS1_7);
   assign io_rsp_valid = data_ready;
   assign io_rsp_payload_rdata = {{{{{{{rdataVec_7,rdataVec_6},rdataVec_5},rdataVec_4},rdataVec_3},rdataVec_2},rdataVec_1},rdataVec_0};
   assign io_phy_dqs_hold = dqs_hold;
@@ -5067,7 +4741,7 @@ module Ddr3ControllerCore (
   assign io_phy_CKE = CKE;
   assign io_phy_resetn_delay = resetn_delay;
   assign io_phy_wser_rst = wser_rst;
-  assign when_Ddr3ControllerCore_l2183 = (((((io_phy_rst_lock_n && (! _zz_when_Ddr3ControllerCore_l2183)) && (! busy)) && (state == Ddr3State_IDLE)) && wlevel_done) && rcalib_done);
+  assign when_Ddr3ControllerCore_l2023 = (((((io_phy_rst_lock_n && (! _zz_when_Ddr3ControllerCore_l2023)) && (! busy)) && (state == Ddr3State_IDLE)) && wlevel_done) && rcalib_done);
   assign io_init_done = init_done_latched;
   assign io_write_level_done = wlevel_done;
   assign io_read_calib_done = rcalib_done;
@@ -5079,8 +4753,8 @@ module Ddr3ControllerCore (
   assign io_dbg_state = state;
   assign io_dbg_cal = 32'h0;
   assign io_dbg_wsweep = 160'h0;
-  always @(posedge io_pclk or posedge _zz_when_Ddr3ControllerCore_l2183) begin
-    if(_zz_when_Ddr3ControllerCore_l2183) begin
+  always @(posedge io_pclk or posedge _zz_when_Ddr3ControllerCore_l2023) begin
+    if(_zz_when_Ddr3ControllerCore_l2023) begin
       state <= Ddr3State_RST_WAIT;
       cycle <= 7'h0;
       tick_counter <= 17'h0ea60;
@@ -6339,162 +6013,18 @@ module Ddr3ControllerCore (
               end
             end
             Ddr3State_WRITE : begin
+              if(when_Ddr3ControllerCore_l1641) begin
+                nRAS_2 <= CMD_Write[2];
+                nCAS_2 <= CMD_Write[1];
+                nWE_2 <= CMD_Write[0];
+                BA_2 <= reqReg_addr[23 : 21];
+                A_2 <= _zz_A_2_6[13:0];
+              end
+              st1Valid <= when_Ddr3ControllerCore_l1641;
+              st2Valid <= st1Valid;
+              st3Valid <= st2Valid;
               if(trainDone) begin
-                if(when_Ddr3ControllerCore_l1639) begin
-                  nRAS_2 <= CMD_Write[2];
-                  nCAS_2 <= CMD_Write[1];
-                  nWE_2 <= CMD_Write[0];
-                  BA_2 <= _zz_BA_2_1;
-                  A_2 <= _zz_A_2_6[13:0];
-                end
-                if(when_Ddr3ControllerCore_l1645) begin
-                  case(wrMode)
-                    2'b00 : begin
-                      dqs_out <= 8'h40;
-                      dqs_oen <= 4'b0011;
-                      dq_oen <= 4'b0111;
-                      dq_out_6 <= 16'h0;
-                      dq_out_7 <= reqReg_wdata[15 : 0];
-                      dm_out_6 <= 2'b11;
-                      dm_out_7 <= (~ reqReg_wstrb[1 : 0]);
-                    end
-                    2'b01 : begin
-                      dqs_out <= 8'h40;
-                      dqs_oen <= 4'b0011;
-                      dq_oen <= 4'b0011;
-                      dq_out_4 <= 16'h0;
-                      dq_out_5 <= reqReg_wdata[15 : 0];
-                      dq_out_6 <= reqReg_wdata[31 : 16];
-                      dq_out_7 <= reqReg_wdata[47 : 32];
-                      dm_out_4 <= 2'b11;
-                      dm_out_5 <= (~ reqReg_wstrb[1 : 0]);
-                      dm_out_6 <= (~ reqReg_wstrb[3 : 2]);
-                      dm_out_7 <= (~ reqReg_wstrb[5 : 4]);
-                    end
-                    2'b10 : begin
-                      dqs_out <= 8'h0;
-                      dqs_oen <= 4'b0111;
-                    end
-                    default : begin
-                    end
-                  endcase
-                end
-                if(when_Ddr3ControllerCore_l1680) begin
-                  case(wrMode)
-                    2'b00 : begin
-                      dqs_out <= 8'h55;
-                      dqs_oen <= 4'b0000;
-                      dq_oen <= 4'b0000;
-                      dq_out_0 <= reqReg_wdata[31 : 16];
-                      dq_out_1 <= reqReg_wdata[47 : 32];
-                      dq_out_2 <= reqReg_wdata[63 : 48];
-                      dq_out_3 <= reqReg_wdata[79 : 64];
-                      dq_out_4 <= reqReg_wdata[95 : 80];
-                      dq_out_5 <= reqReg_wdata[111 : 96];
-                      dq_out_6 <= reqReg_wdata[127 : 112];
-                      dq_out_7 <= 16'h0;
-                      dm_out_0 <= (~ reqReg_wstrb[3 : 2]);
-                      dm_out_1 <= (~ reqReg_wstrb[5 : 4]);
-                      dm_out_2 <= (~ reqReg_wstrb[7 : 6]);
-                      dm_out_3 <= (~ reqReg_wstrb[9 : 8]);
-                      dm_out_4 <= (~ reqReg_wstrb[11 : 10]);
-                      dm_out_5 <= (~ reqReg_wstrb[13 : 12]);
-                      dm_out_6 <= (~ reqReg_wstrb[15 : 14]);
-                      dm_out_7 <= 2'b11;
-                    end
-                    2'b01 : begin
-                      dqs_out <= 8'h55;
-                      dqs_oen <= 4'b0000;
-                      dq_oen <= 4'b0000;
-                      dq_out_0 <= reqReg_wdata[63 : 48];
-                      dq_out_1 <= reqReg_wdata[79 : 64];
-                      dq_out_2 <= reqReg_wdata[95 : 80];
-                      dq_out_3 <= reqReg_wdata[111 : 96];
-                      dq_out_4 <= reqReg_wdata[127 : 112];
-                      dq_out_5 <= 16'h0;
-                      dq_out_6 <= 16'h0;
-                      dq_out_7 <= 16'h0;
-                      dm_out_0 <= (~ reqReg_wstrb[7 : 6]);
-                      dm_out_1 <= (~ reqReg_wstrb[9 : 8]);
-                      dm_out_2 <= (~ reqReg_wstrb[11 : 10]);
-                      dm_out_3 <= (~ reqReg_wstrb[13 : 12]);
-                      dm_out_4 <= (~ reqReg_wstrb[15 : 14]);
-                      dm_out_5 <= 2'b11;
-                      dm_out_6 <= 2'b11;
-                      dm_out_7 <= 2'b11;
-                    end
-                    2'b10 : begin
-                      dqs_out <= 8'h55;
-                      dqs_oen <= 4'b0000;
-                      dq_oen <= 4'b0000;
-                      dq_out_0 <= 16'h0;
-                      dq_out_1 <= reqReg_wdata[15 : 0];
-                      dq_out_2 <= reqReg_wdata[31 : 16];
-                      dq_out_3 <= reqReg_wdata[47 : 32];
-                      dq_out_4 <= reqReg_wdata[63 : 48];
-                      dq_out_5 <= reqReg_wdata[79 : 64];
-                      dq_out_6 <= reqReg_wdata[95 : 80];
-                      dq_out_7 <= reqReg_wdata[111 : 96];
-                      dm_out_0 <= 2'b11;
-                      dm_out_1 <= (~ reqReg_wstrb[1 : 0]);
-                      dm_out_2 <= (~ reqReg_wstrb[3 : 2]);
-                      dm_out_3 <= (~ reqReg_wstrb[5 : 4]);
-                      dm_out_4 <= (~ reqReg_wstrb[7 : 6]);
-                      dm_out_5 <= (~ reqReg_wstrb[9 : 8]);
-                      dm_out_6 <= (~ reqReg_wstrb[11 : 10]);
-                      dm_out_7 <= (~ reqReg_wstrb[13 : 12]);
-                    end
-                    default : begin
-                      dqs_out <= 8'h54;
-                      dqs_oen <= 4'b0000;
-                      dq_oen <= 4'b0001;
-                      dq_out_2 <= 16'h0;
-                      dq_out_3 <= reqReg_wdata[15 : 0];
-                      dq_out_4 <= reqReg_wdata[31 : 16];
-                      dq_out_5 <= reqReg_wdata[47 : 32];
-                      dq_out_6 <= reqReg_wdata[63 : 48];
-                      dq_out_7 <= reqReg_wdata[79 : 64];
-                      dm_out_2 <= 2'b11;
-                      dm_out_3 <= (~ reqReg_wstrb[1 : 0]);
-                      dm_out_4 <= (~ reqReg_wstrb[3 : 2]);
-                      dm_out_5 <= (~ reqReg_wstrb[5 : 4]);
-                      dm_out_6 <= (~ reqReg_wstrb[7 : 6]);
-                      dm_out_7 <= (~ reqReg_wstrb[9 : 8]);
-                    end
-                  endcase
-                end
-                if(when_Ddr3ControllerCore_l1766) begin
-                  case(wrMode)
-                    2'b00, 2'b01 : begin
-                      dqs_out <= 8'h0;
-                      dqs_oen <= 4'b1110;
-                      dq_oen <= 4'b1111;
-                    end
-                    2'b10 : begin
-                      dqs_out <= 8'h01;
-                      dqs_oen <= 4'b1100;
-                      dq_oen <= 4'b1110;
-                      dq_out_0 <= reqReg_wdata[127 : 112];
-                      dq_out_1 <= 16'h0;
-                      dm_out_0 <= (~ reqReg_wstrb[15 : 14]);
-                      dm_out_1 <= 2'b11;
-                    end
-                    default : begin
-                      dqs_out <= 8'h05;
-                      dqs_oen <= 4'b1000;
-                      dq_oen <= 4'b1100;
-                      dq_out_0 <= reqReg_wdata[95 : 80];
-                      dq_out_1 <= reqReg_wdata[111 : 96];
-                      dq_out_2 <= reqReg_wdata[127 : 112];
-                      dq_out_3 <= 16'h0;
-                      dm_out_0 <= (~ reqReg_wstrb[11 : 10]);
-                      dm_out_1 <= (~ reqReg_wstrb[13 : 12]);
-                      dm_out_2 <= (~ reqReg_wstrb[15 : 14]);
-                      dm_out_3 <= 2'b11;
-                    end
-                  endcase
-                end
-                if(when_Ddr3ControllerCore_l1798) begin
+                if(when_Ddr3ControllerCore_l1654) begin
                   trainDone <= 1'b0;
                   if(needPoison) begin
                     state <= Ddr3State_IDLE;
@@ -6505,131 +6035,154 @@ module Ddr3ControllerCore (
                   end
                 end
               end else begin
-                if(when_Ddr3ControllerCore_l1816) begin
-                  nRAS_2 <= CMD_Write[2];
-                  nCAS_2 <= CMD_Write[1];
-                  nWE_2 <= CMD_Write[0];
-                  BA_2 <= _zz_BA_2_1;
-                  A_2 <= _zz_A_2_8[13:0];
-                end
-                st1Valid <= when_Ddr3ControllerCore_l1816;
-                st2Valid <= st1Valid;
-                st3Valid <= st2Valid;
-                if(when_Ddr3ControllerCore_l1828) begin
+                if(when_Ddr3ControllerCore_l1665) begin
                   wrHavePending <= 1'b1;
                   wrExtraCnt <= (wrExtraCnt + 6'h01);
                 end else begin
                   wrHavePending <= 1'b0;
                   wrStreamOpen <= 1'b0;
                 end
-                case(wrMode)
-                  2'b00 : begin
-                    if(when_Ddr3ControllerCore_l1839) begin
-                      dqs_out <= 8'h40;
-                      dqs_oen <= 4'b0011;
-                      dq_oen <= 4'b0111;
-                      dq_out_6 <= 16'h0;
-                      dq_out_7 <= st1Req_wdata[15 : 0];
-                      dm_out_6 <= 2'b11;
-                      dm_out_7 <= (~ st1Req_wstrb[1 : 0]);
-                    end else begin
-                      if(st2Valid) begin
-                        dqs_out <= 8'h55;
-                        dqs_oen <= 4'b0000;
-                        dq_oen <= 4'b0000;
-                        dq_out_0 <= st2Req_wdata[31 : 16];
-                        dm_out_0 <= (~ st2Req_wstrb[3 : 2]);
-                        dq_out_1 <= st2Req_wdata[47 : 32];
-                        dm_out_1 <= (~ st2Req_wstrb[5 : 4]);
-                        dq_out_2 <= st2Req_wdata[63 : 48];
-                        dm_out_2 <= (~ st2Req_wstrb[7 : 6]);
-                        dq_out_3 <= st2Req_wdata[79 : 64];
-                        dm_out_3 <= (~ st2Req_wstrb[9 : 8]);
-                        dq_out_4 <= st2Req_wdata[95 : 80];
-                        dm_out_4 <= (~ st2Req_wstrb[11 : 10]);
-                        dq_out_5 <= st2Req_wdata[111 : 96];
-                        dm_out_5 <= (~ st2Req_wstrb[13 : 12]);
-                        dq_out_6 <= st2Req_wdata[127 : 112];
-                        dm_out_6 <= (~ st2Req_wstrb[15 : 14]);
-                        if(st1Valid) begin
-                          dq_out_7 <= st1Req_wdata[15 : 0];
-                          dm_out_7 <= (~ st1Req_wstrb[1 : 0]);
-                        end else begin
-                          dq_out_7 <= 16'h0;
-                          dm_out_7 <= 2'b11;
-                        end
+                if(when_Ddr3ControllerCore_l1641) begin
+                  wrCooldown <= ((2'b10 <= wrMode) ? 4'b0101 : 4'b0100);
+                end else begin
+                  if(when_Ddr3ControllerCore_l1676) begin
+                    wrCooldown <= (wrCooldown - 4'b0001);
+                  end
+                end
+                if(when_Ddr3ControllerCore_l1680) begin
+                  busy <= 1'b0;
+                  state <= Ddr3State_IDLE;
+                end
+              end
+              case(wrMode)
+                2'b00 : begin
+                  if(when_Ddr3ControllerCore_l1688) begin
+                    dqs_out <= 8'h40;
+                    dqs_oen <= 4'b0011;
+                    dq_oen <= 4'b0111;
+                    dq_out_6 <= 16'h0;
+                    dq_out_7 <= st1Req_wdata[15 : 0];
+                    dm_out_6 <= 2'b11;
+                    dm_out_7 <= (~ st1Req_wstrb[1 : 0]);
+                  end else begin
+                    if(st2Valid) begin
+                      dqs_out <= 8'h55;
+                      dqs_oen <= 4'b0000;
+                      dq_oen <= 4'b0000;
+                      dq_out_0 <= st2Req_wdata[31 : 16];
+                      dm_out_0 <= (~ st2Req_wstrb[3 : 2]);
+                      dq_out_1 <= st2Req_wdata[47 : 32];
+                      dm_out_1 <= (~ st2Req_wstrb[5 : 4]);
+                      dq_out_2 <= st2Req_wdata[63 : 48];
+                      dm_out_2 <= (~ st2Req_wstrb[7 : 6]);
+                      dq_out_3 <= st2Req_wdata[79 : 64];
+                      dm_out_3 <= (~ st2Req_wstrb[9 : 8]);
+                      dq_out_4 <= st2Req_wdata[95 : 80];
+                      dm_out_4 <= (~ st2Req_wstrb[11 : 10]);
+                      dq_out_5 <= st2Req_wdata[111 : 96];
+                      dm_out_5 <= (~ st2Req_wstrb[13 : 12]);
+                      dq_out_6 <= st2Req_wdata[127 : 112];
+                      dm_out_6 <= (~ st2Req_wstrb[15 : 14]);
+                      if(st1Valid) begin
+                        dq_out_7 <= st1Req_wdata[15 : 0];
+                        dm_out_7 <= (~ st1Req_wstrb[1 : 0]);
                       end else begin
-                        if(st3Valid) begin
-                          dqs_out <= 8'h0;
-                          dqs_oen <= 4'b1110;
-                          dq_oen <= 4'b1111;
-                        end
+                        dq_out_7 <= 16'h0;
+                        dm_out_7 <= 2'b11;
+                      end
+                    end else begin
+                      if(st3Valid) begin
+                        dqs_out <= 8'h0;
+                        dqs_oen <= 4'b1110;
+                        dq_oen <= 4'b1111;
                       end
                     end
                   end
-                  2'b01 : begin
-                    if(when_Ddr3ControllerCore_l1869) begin
-                      dqs_out <= 8'h40;
-                      dqs_oen <= 4'b0011;
-                      dq_oen <= 4'b0011;
-                      dq_out_4 <= 16'h0;
-                      dm_out_4 <= 2'b11;
-                      dq_out_5 <= st1Req_wdata[15 : 0];
-                      dm_out_5 <= (~ st1Req_wstrb[1 : 0]);
-                      dq_out_6 <= st1Req_wdata[31 : 16];
-                      dm_out_6 <= (~ st1Req_wstrb[3 : 2]);
-                      dq_out_7 <= st1Req_wdata[47 : 32];
-                      dm_out_7 <= (~ st1Req_wstrb[5 : 4]);
-                    end else begin
-                      if(st2Valid) begin
-                        dqs_out <= 8'h55;
-                        dqs_oen <= 4'b0000;
-                        dq_oen <= 4'b0000;
-                        dq_out_0 <= st2Req_wdata[63 : 48];
-                        dm_out_0 <= (~ st2Req_wstrb[7 : 6]);
-                        dq_out_1 <= st2Req_wdata[79 : 64];
-                        dm_out_1 <= (~ st2Req_wstrb[9 : 8]);
-                        dq_out_2 <= st2Req_wdata[95 : 80];
-                        dm_out_2 <= (~ st2Req_wstrb[11 : 10]);
-                        dq_out_3 <= st2Req_wdata[111 : 96];
-                        dm_out_3 <= (~ st2Req_wstrb[13 : 12]);
-                        dq_out_4 <= st2Req_wdata[127 : 112];
-                        dm_out_4 <= (~ st2Req_wstrb[15 : 14]);
-                        if(st1Valid) begin
-                          dq_out_5 <= st1Req_wdata[15 : 0];
-                          dm_out_5 <= (~ st1Req_wstrb[1 : 0]);
-                          dq_out_6 <= st1Req_wdata[31 : 16];
-                          dm_out_6 <= (~ st1Req_wstrb[3 : 2]);
-                          dq_out_7 <= st1Req_wdata[47 : 32];
-                          dm_out_7 <= (~ st1Req_wstrb[5 : 4]);
-                        end else begin
-                          dq_out_5 <= 16'h0;
-                          dm_out_5 <= 2'b11;
-                          dq_out_6 <= 16'h0;
-                          dm_out_6 <= 2'b11;
-                          dq_out_7 <= 16'h0;
-                          dm_out_7 <= 2'b11;
-                        end
+                end
+                2'b01 : begin
+                  if(when_Ddr3ControllerCore_l1718) begin
+                    dqs_out <= 8'h40;
+                    dqs_oen <= 4'b0011;
+                    dq_oen <= 4'b0011;
+                    dq_out_4 <= 16'h0;
+                    dm_out_4 <= 2'b11;
+                    dq_out_5 <= st1Req_wdata[15 : 0];
+                    dm_out_5 <= (~ st1Req_wstrb[1 : 0]);
+                    dq_out_6 <= st1Req_wdata[31 : 16];
+                    dm_out_6 <= (~ st1Req_wstrb[3 : 2]);
+                    dq_out_7 <= st1Req_wdata[47 : 32];
+                    dm_out_7 <= (~ st1Req_wstrb[5 : 4]);
+                  end else begin
+                    if(st2Valid) begin
+                      dqs_out <= 8'h55;
+                      dqs_oen <= 4'b0000;
+                      dq_oen <= 4'b0000;
+                      dq_out_0 <= st2Req_wdata[63 : 48];
+                      dm_out_0 <= (~ st2Req_wstrb[7 : 6]);
+                      dq_out_1 <= st2Req_wdata[79 : 64];
+                      dm_out_1 <= (~ st2Req_wstrb[9 : 8]);
+                      dq_out_2 <= st2Req_wdata[95 : 80];
+                      dm_out_2 <= (~ st2Req_wstrb[11 : 10]);
+                      dq_out_3 <= st2Req_wdata[111 : 96];
+                      dm_out_3 <= (~ st2Req_wstrb[13 : 12]);
+                      dq_out_4 <= st2Req_wdata[127 : 112];
+                      dm_out_4 <= (~ st2Req_wstrb[15 : 14]);
+                      if(st1Valid) begin
+                        dq_out_5 <= st1Req_wdata[15 : 0];
+                        dm_out_5 <= (~ st1Req_wstrb[1 : 0]);
+                        dq_out_6 <= st1Req_wdata[31 : 16];
+                        dm_out_6 <= (~ st1Req_wstrb[3 : 2]);
+                        dq_out_7 <= st1Req_wdata[47 : 32];
+                        dm_out_7 <= (~ st1Req_wstrb[5 : 4]);
                       end else begin
-                        if(st3Valid) begin
-                          dqs_out <= 8'h0;
-                          dqs_oen <= 4'b1110;
-                          dq_oen <= 4'b1111;
-                        end
+                        dq_out_5 <= 16'h0;
+                        dm_out_5 <= 2'b11;
+                        dq_out_6 <= 16'h0;
+                        dm_out_6 <= 2'b11;
+                        dq_out_7 <= 16'h0;
+                        dm_out_7 <= 2'b11;
+                      end
+                    end else begin
+                      if(st3Valid) begin
+                        dqs_out <= 8'h0;
+                        dqs_oen <= 4'b1110;
+                        dq_oen <= 4'b1111;
                       end
                     end
                   end
-                  2'b10 : begin
-                    if(when_Ddr3ControllerCore_l1905) begin
-                      dqs_out <= 8'h0;
-                      dqs_oen <= 4'b0111;
+                end
+                2'b10 : begin
+                  if(when_Ddr3ControllerCore_l1754) begin
+                    dqs_out <= 8'h0;
+                    dqs_oen <= 4'b0111;
+                  end else begin
+                    if(when_Ddr3ControllerCore_l1757) begin
+                      dqs_out <= 8'h55;
+                      dqs_oen <= 4'b0000;
+                      dq_oen <= 4'b0000;
+                      dq_out_0 <= 16'h0;
+                      dm_out_0 <= 2'b11;
+                      dq_out_1 <= st2Req_wdata[15 : 0];
+                      dm_out_1 <= (~ st2Req_wstrb[1 : 0]);
+                      dq_out_2 <= st2Req_wdata[31 : 16];
+                      dm_out_2 <= (~ st2Req_wstrb[3 : 2]);
+                      dq_out_3 <= st2Req_wdata[47 : 32];
+                      dm_out_3 <= (~ st2Req_wstrb[5 : 4]);
+                      dq_out_4 <= st2Req_wdata[63 : 48];
+                      dm_out_4 <= (~ st2Req_wstrb[7 : 6]);
+                      dq_out_5 <= st2Req_wdata[79 : 64];
+                      dm_out_5 <= (~ st2Req_wstrb[9 : 8]);
+                      dq_out_6 <= st2Req_wdata[95 : 80];
+                      dm_out_6 <= (~ st2Req_wstrb[11 : 10]);
+                      dq_out_7 <= st2Req_wdata[111 : 96];
+                      dm_out_7 <= (~ st2Req_wstrb[13 : 12]);
                     end else begin
-                      if(when_Ddr3ControllerCore_l1908) begin
+                      if(when_Ddr3ControllerCore_l1767) begin
                         dqs_out <= 8'h55;
                         dqs_oen <= 4'b0000;
                         dq_oen <= 4'b0000;
-                        dq_out_0 <= 16'h0;
-                        dm_out_0 <= 2'b11;
+                        dq_out_0 <= st3Req_wdata[127 : 112];
+                        dm_out_0 <= (~ st3Req_wstrb[15 : 14]);
                         dq_out_1 <= st2Req_wdata[15 : 0];
                         dm_out_1 <= (~ st2Req_wstrb[1 : 0]);
                         dq_out_2 <= st2Req_wdata[31 : 16];
@@ -6645,47 +6198,47 @@ module Ddr3ControllerCore (
                         dq_out_7 <= st2Req_wdata[111 : 96];
                         dm_out_7 <= (~ st2Req_wstrb[13 : 12]);
                       end else begin
-                        if(when_Ddr3ControllerCore_l1918) begin
-                          dqs_out <= 8'h55;
-                          dqs_oen <= 4'b0000;
-                          dq_oen <= 4'b0000;
+                        if(st3Valid) begin
+                          dqs_out <= 8'h01;
+                          dqs_oen <= 4'b1100;
+                          dq_oen <= 4'b1110;
                           dq_out_0 <= st3Req_wdata[127 : 112];
+                          dq_out_1 <= 16'h0;
                           dm_out_0 <= (~ st3Req_wstrb[15 : 14]);
-                          dq_out_1 <= st2Req_wdata[15 : 0];
-                          dm_out_1 <= (~ st2Req_wstrb[1 : 0]);
-                          dq_out_2 <= st2Req_wdata[31 : 16];
-                          dm_out_2 <= (~ st2Req_wstrb[3 : 2]);
-                          dq_out_3 <= st2Req_wdata[47 : 32];
-                          dm_out_3 <= (~ st2Req_wstrb[5 : 4]);
-                          dq_out_4 <= st2Req_wdata[63 : 48];
-                          dm_out_4 <= (~ st2Req_wstrb[7 : 6]);
-                          dq_out_5 <= st2Req_wdata[79 : 64];
-                          dm_out_5 <= (~ st2Req_wstrb[9 : 8]);
-                          dq_out_6 <= st2Req_wdata[95 : 80];
-                          dm_out_6 <= (~ st2Req_wstrb[11 : 10]);
-                          dq_out_7 <= st2Req_wdata[111 : 96];
-                          dm_out_7 <= (~ st2Req_wstrb[13 : 12]);
-                        end else begin
-                          if(st3Valid) begin
-                            dqs_out <= 8'h01;
-                            dqs_oen <= 4'b1100;
-                            dq_oen <= 4'b1110;
-                            dq_out_0 <= st3Req_wdata[127 : 112];
-                            dq_out_1 <= 16'h0;
-                            dm_out_0 <= (~ st3Req_wstrb[15 : 14]);
-                            dm_out_1 <= 2'b11;
-                          end
+                          dm_out_1 <= 2'b11;
                         end
                       end
                     end
                   end
-                  default : begin
-                    if(when_Ddr3ControllerCore_l1939) begin
-                      dqs_out <= 8'h54;
+                end
+                default : begin
+                  if(when_Ddr3ControllerCore_l1788) begin
+                    dqs_out <= 8'h54;
+                    dqs_oen <= 4'b0000;
+                    dq_oen <= 4'b0001;
+                    dq_out_2 <= 16'h0;
+                    dm_out_2 <= 2'b11;
+                    dq_out_3 <= st2Req_wdata[15 : 0];
+                    dm_out_3 <= (~ st2Req_wstrb[1 : 0]);
+                    dq_out_4 <= st2Req_wdata[31 : 16];
+                    dm_out_4 <= (~ st2Req_wstrb[3 : 2]);
+                    dq_out_5 <= st2Req_wdata[47 : 32];
+                    dm_out_5 <= (~ st2Req_wstrb[5 : 4]);
+                    dq_out_6 <= st2Req_wdata[63 : 48];
+                    dm_out_6 <= (~ st2Req_wstrb[7 : 6]);
+                    dq_out_7 <= st2Req_wdata[79 : 64];
+                    dm_out_7 <= (~ st2Req_wstrb[9 : 8]);
+                  end else begin
+                    if(when_Ddr3ControllerCore_l1798) begin
+                      dqs_out <= 8'h55;
                       dqs_oen <= 4'b0000;
-                      dq_oen <= 4'b0001;
-                      dq_out_2 <= 16'h0;
-                      dm_out_2 <= 2'b11;
+                      dq_oen <= 4'b0000;
+                      dq_out_0 <= st3Req_wdata[95 : 80];
+                      dm_out_0 <= (~ st3Req_wstrb[11 : 10]);
+                      dq_out_1 <= st3Req_wdata[111 : 96];
+                      dm_out_1 <= (~ st3Req_wstrb[13 : 12]);
+                      dq_out_2 <= st3Req_wdata[127 : 112];
+                      dm_out_2 <= (~ st3Req_wstrb[15 : 14]);
                       dq_out_3 <= st2Req_wdata[15 : 0];
                       dm_out_3 <= (~ st2Req_wstrb[1 : 0]);
                       dq_out_4 <= st2Req_wdata[31 : 16];
@@ -6697,59 +6250,26 @@ module Ddr3ControllerCore (
                       dq_out_7 <= st2Req_wdata[79 : 64];
                       dm_out_7 <= (~ st2Req_wstrb[9 : 8]);
                     end else begin
-                      if(when_Ddr3ControllerCore_l1949) begin
-                        dqs_out <= 8'h55;
-                        dqs_oen <= 4'b0000;
-                        dq_oen <= 4'b0000;
+                      if(st3Valid) begin
+                        dqs_out <= 8'h05;
+                        dqs_oen <= 4'b1000;
+                        dq_oen <= 4'b1100;
                         dq_out_0 <= st3Req_wdata[95 : 80];
                         dm_out_0 <= (~ st3Req_wstrb[11 : 10]);
                         dq_out_1 <= st3Req_wdata[111 : 96];
                         dm_out_1 <= (~ st3Req_wstrb[13 : 12]);
                         dq_out_2 <= st3Req_wdata[127 : 112];
                         dm_out_2 <= (~ st3Req_wstrb[15 : 14]);
-                        dq_out_3 <= st2Req_wdata[15 : 0];
-                        dm_out_3 <= (~ st2Req_wstrb[1 : 0]);
-                        dq_out_4 <= st2Req_wdata[31 : 16];
-                        dm_out_4 <= (~ st2Req_wstrb[3 : 2]);
-                        dq_out_5 <= st2Req_wdata[47 : 32];
-                        dm_out_5 <= (~ st2Req_wstrb[5 : 4]);
-                        dq_out_6 <= st2Req_wdata[63 : 48];
-                        dm_out_6 <= (~ st2Req_wstrb[7 : 6]);
-                        dq_out_7 <= st2Req_wdata[79 : 64];
-                        dm_out_7 <= (~ st2Req_wstrb[9 : 8]);
-                      end else begin
-                        if(st3Valid) begin
-                          dqs_out <= 8'h05;
-                          dqs_oen <= 4'b1000;
-                          dq_oen <= 4'b1100;
-                          dq_out_0 <= st3Req_wdata[95 : 80];
-                          dm_out_0 <= (~ st3Req_wstrb[11 : 10]);
-                          dq_out_1 <= st3Req_wdata[111 : 96];
-                          dm_out_1 <= (~ st3Req_wstrb[13 : 12]);
-                          dq_out_2 <= st3Req_wdata[127 : 112];
-                          dm_out_2 <= (~ st3Req_wstrb[15 : 14]);
-                          dq_out_3 <= 16'h0;
-                          dm_out_3 <= 2'b11;
-                        end
+                        dq_out_3 <= 16'h0;
+                        dm_out_3 <= 2'b11;
                       end
                     end
                   end
-                endcase
-                if(when_Ddr3ControllerCore_l1816) begin
-                  wrCooldown <= ((2'b10 <= wrMode) ? 4'b0101 : 4'b0100);
-                end else begin
-                  if(when_Ddr3ControllerCore_l1977) begin
-                    wrCooldown <= (wrCooldown - 4'b0001);
-                  end
                 end
-                if(when_Ddr3ControllerCore_l1981) begin
-                  busy <= 1'b0;
-                  state <= Ddr3State_IDLE;
-                end
-              end
+              endcase
             end
             default : begin
-              if(when_Ddr3ControllerCore_l1990) begin
+              if(when_Ddr3ControllerCore_l1827) begin
                 busy <= 1'b0;
                 state <= Ddr3State_IDLE;
               end
@@ -6907,7 +6427,7 @@ module Ddr3ControllerCore (
       dqPrevVec_5 <= io_phy_dq_in_5;
       dqPrevVec_6 <= io_phy_dq_in_6;
       dqPrevVec_7 <= io_phy_dq_in_7;
-      if(when_Ddr3ControllerCore_l2183) begin
+      if(when_Ddr3ControllerCore_l2023) begin
         init_done_latched <= 1'b1;
       end
     end
@@ -7043,22 +6563,22 @@ module Ddr3ControllerCore (
             end
           end
           Ddr3State_WRITE : begin
+            if(when_Ddr3ControllerCore_l1641) begin
+              st1Req_write <= reqReg_write;
+              st1Req_addr <= reqReg_addr;
+              st1Req_wdata <= reqReg_wdata;
+              st1Req_wstrb <= reqReg_wstrb;
+            end
+            st2Req_write <= st1Req_write;
+            st2Req_addr <= st1Req_addr;
+            st2Req_wdata <= st1Req_wdata;
+            st2Req_wstrb <= st1Req_wstrb;
+            st3Req_write <= st2Req_write;
+            st3Req_addr <= st2Req_addr;
+            st3Req_wdata <= st2Req_wdata;
+            st3Req_wstrb <= st2Req_wstrb;
             if(!trainDone) begin
-              if(when_Ddr3ControllerCore_l1816) begin
-                st1Req_write <= reqReg_write;
-                st1Req_addr <= reqReg_addr;
-                st1Req_wdata <= reqReg_wdata;
-                st1Req_wstrb <= reqReg_wstrb;
-              end
-              st2Req_write <= st1Req_write;
-              st2Req_addr <= st1Req_addr;
-              st2Req_wdata <= st1Req_wdata;
-              st2Req_wstrb <= st1Req_wstrb;
-              st3Req_write <= st2Req_write;
-              st3Req_addr <= st2Req_addr;
-              st3Req_wdata <= st2Req_wdata;
-              st3Req_wstrb <= st2Req_wstrb;
-              if(when_Ddr3ControllerCore_l1828) begin
+              if(when_Ddr3ControllerCore_l1665) begin
                 reqReg_write <= io_req_payload_write;
                 reqReg_addr <= io_req_payload_addr;
                 reqReg_wdata <= io_req_payload_wdata;
