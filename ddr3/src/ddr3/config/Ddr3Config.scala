@@ -14,7 +14,8 @@ case class Ddr3Config(
   isSimulation: Boolean = false,
   pclkHz: Int         = 75937500,
   refreshIntervalNs: Int = 7800,
-  maxOutstanding: Int = 8
+  maxOutstanding: Int = 8,
+  enableDebug: Boolean = false
 ) {
   require(rowWidth >= 12 && rowWidth <= 16, s"Invalid rowWidth=$rowWidth")
   require(colWidth >= 8 && colWidth <= 12, s"Invalid colWidth=$colWidth")
@@ -73,14 +74,16 @@ object Ddr3Config {
     colWidth: Int       = 10,
     bankWidth: Int      = 3,
     pclkHz: Int         = 75937500,
-    maxOutstanding: Int = 8
+    maxOutstanding: Int = 8,
+    enableDebug: Boolean = false
   ): Ddr3Config = Ddr3Config(
     rowWidth = rowWidth,
     colWidth = colWidth,
     bankWidth = bankWidth,
     isSimulation = false,
     pclkHz = pclkHz,
-    maxOutstanding = maxOutstanding
+    maxOutstanding = maxOutstanding,
+    enableDebug = enableDebug
   )
 
   /** Fast-initialization simulation preset for Verilator / iverilog / formal. */
