@@ -1,48 +1,25 @@
 # tang-primer-20k-ddr3-axi4
 
-Open-source **DDR3 + AXI4** memory subsystem written in **SpinalHDL** for the **Sipeed Tang Primer 20K** (`GW2A-LV18PG256C8/I7`), driving Gowin native DDR primitives (`OSER8_MEM`, `IDES8_MEM`, `DQS`, `DLL`).
+Open-source DDR3 + AXI4 memory subsystem written in **SpinalHDL** for the **Sipeed Tang Primer 20K** (GW2A-LV18PG256C8/I7), driving Gowin native DDR primitives (OSER8_MEM, IDES8_MEM, DQS, DLL).
 
 > [!WARNING]
 > Experimental hobby project, not proven in industrial environments. Bugs may still remain, so use it at your own risk (MIT "AS IS" license) and do not use it in critical production systems.
 
-## Plug-and-Play Usage (`TangPrimer20kDdr3`)
+## Verified Hardware Results (64-bit, Tang Primer 20K)
 
-Instantiate [`TangPrimer20kDdr3`](ddr3/src/ddr3/board/TangPrimer20kDdr3.scala) to get the PLL (303.75 MHz CK / 75.94 MHz controller clock), Power-On-Reset, DDR3 controller, and **32 / 64 (default) / 128-bit AXI4** slave port in one block:
+Measured on physical hardware at 75.94 MHz controller clock / 303.75 MHz DDR3 CK (607.5 MB/s theoretical 64-bit AXI4 ceiling):
 
-```scala
-// 1. Standard 64-bit AXI4 in controllerClockDomain (75.94 MHz)
-val ddr3 = TangPrimer20kDdr3(dataWidth = 64)
-ddr3.io.sys_clk    := io.sys_clk
-ddr3.io.sys_resetn := io.sys_resetn
-ddr3.io.pad        <> io.pad
-
-val userLogic = new ClockingArea(ddr3.controllerClockDomain) {
-  myAxiMaster <> ddr3.io.axi
-}
-
-// 2. Or supply your own clock domain for automatic Axi4CC clock-domain crossing
-val ddr3Async = TangPrimer20kDdr3(
-  dataWidth      = 64,                    // 32, 64, or 128
-  axiClockDomain = Some(myUserClockDomain)
-)
-```
-
-## Verified Hardware Results (Tang Primer 20K)
-
-All modes verified in Verilator (`ddr3.test`) and on physical Tang Primer 20K hardware (pclk = 75.94 MHz, CK = 303.75 MHz, including byte-masked `DDR3_DM[1:0]` writes and optional 27 MHz async `Axi4CC`):
-
-| Mode | Resources (`Ddr3TesterTop`) | Hardware Throughput (avg / peak) | Hardware Status |
+| Toolchain | Sequential (2 KiB) | Pipelined (256 B) | Timing (`clkoutd`) |
 |---|---|---|---|
-| **32-bit** (`--32`) | 4858 LUT, 2187 REG, 1 BSRAM | ~145 MB/s WR, ~241 MB/s RD *(sim)* | 1359 passes, 0 fails (32b+CDC: 912 passes) |
-| **64-bit** *(default)* | 5019 LUT, 2278 REG, 1 BSRAM (77.1 MHz Fmax) | **579.9 / 550.0 MB/s** seq, **599.3 / 582.4 MB/s** pipe (732.0 mixed) | 932 passes, 0 fails (`maxOutstanding` = 8) |
-| **128-bit** (`--128`) | 4527 LUT, 1959 REG, 5 BSRAM | **~960 MB/s** (peak ~965) WR, **~794 MB/s** (peak ~804) RD | 1183 passes, 0 fails |
+| **Open-Source** (Yosys + nextpnr + Apicula) | 579.3 MB/s WR / 549.3 MB/s RD | **600.1 MB/s** WR (peak 603.1) / **582.0 MB/s** RD | 79.25 MHz (PASS) |
+| **Gowin IDE** (`gw_sh`) | 579.9 MB/s WR / 550.0 MB/s RD | **599.3 MB/s** WR / **582.4 MB/s** RD (732.0 mixed) | 77.10 MHz (PASS) |
 
-- **Multi-outstanding pipelined & scalar latency (64-bit HW, `maxOutstanding` = 8, 100-run avg):** 64 B same-row pipelined **568.8 MB/s** RD / **466.4 MB/s** WR (+191.4% RD vs sequential), 256 B mixed R/W pipelined **732.0 MB/s** combined; 16 B read latency **18.5 cyc (243 ns)** same-row hit / **20.7 cyc (273 ns)** row-miss. Queue depth scaling (2 / 4 / 8 / 16) & full matrix in [`doc/bench-IDE.md`](doc/bench-IDE.md) (see [`doc/bench-oss.md`](doc/bench-oss.md) for the open-source Yosys/nextpnr/Apicula run).
-- **AXI4 integration notes:** supports `INCR` and `FIXED` bursts (not `WRAP`), expects `AxSIZE` matching the configured bus width (use `WSTRB` for partial/sub-word writes), queues up to `Ddr3Config.maxOutstanding` pending bursts (2 / 4 / 8 [default] / 16) in strict chronological order (RAW/WAR/WAW safe), and tracks a single open bank/row at a time.
+- Detailed Open-Source benchmarks: [doc/bench-oss.md](doc/bench-oss.md)
+- Detailed Gowin IDE benchmarks (32 / 64 / 128-bit & queue scaling): [doc/bench-IDE.md](doc/bench-IDE.md)
 
 ## Quick PC ↔ DDR3 Demo (`demo/`)
 
-Ready-to-run bitstreams + `pyserial` visualizer in [`demo/`](demo/) (**no Mill or Gowin IDE required**): just run `setup.bat` and flash the prebuilt [`Ddr3UartDemoTop_oss.fs`](demo/Ddr3UartDemoTop_oss.fs) (open-source flow, default) or [`Ddr3UartDemoTop_ide.fs`](demo/Ddr3UartDemoTop_ide.fs) (`--ide`) via [`demo_ddr3.py`](demo/demo_ddr3.py):
+Ready-to-run bitstreams + pyserial visualizer in [demo/](demo/) (**no Mill or Gowin IDE required**): just run `setup.bat` and flash the prebuilt [Ddr3UartDemoTop_oss.fs](demo/Ddr3UartDemoTop_oss.fs) (open-source flow, default) or [Ddr3UartDemoTop_ide.fs](demo/Ddr3UartDemoTop_ide.fs) (`--ide`) via [demo_ddr3.py](demo/demo_ddr3.py):
 
 <p align="center">
   <a href="doc/demo.gif"><img src="doc/demo.gif" width="340" alt="Tang Primer 20K DDR3 Demo" /></a>
@@ -65,12 +42,13 @@ setup.bat
 
 > **Board tip:** if you re-flash SRAM repeatedly while the board stays powered and observe a data/calibration glitch, unplug and replug the USB cable to power-cycle the SDRAM/PHY cleanly before running `--flash`.
 
-## Quickstart & Toolchains (Windows)
+## Documentation
 
-- **Open-Source Toolchain (Yosys + nextpnr-himbaechel + Apicula)**: see [doc/gowin-OSS.md](doc/gowin-OSS.md)
-- **Gowin EDA Toolchain (Proprietary IDE)**: see [doc/gowin-IDE.md](doc/gowin-IDE.md)
+- [Plug-and-Play Usage & AXI4 Integration](doc/usage.md) (SpinalHDL instantiation, 32/64/128-bit, async clock-domain crossing)
+- [Open-Source Toolchain (Yosys + nextpnr-himbaechel + Apicula)](doc/gowin-OSS.md)
+- [Gowin EDA Toolchain (Proprietary IDE)](doc/gowin-IDE.md)
 
-Common SpinalHDL commands:
+SpinalHDL commands (Windows):
 
 ```powershell
 setup.bat                                           # Downloads Mill + OSS CAD Suite (Verilator, openFPGALoader)
@@ -82,7 +60,7 @@ setup.bat                                           # Downloads Mill + OSS CAD S
 ## Acknowledgments
 
 This project would not have been possible without:
-- **[SpinalHDL](https://spinalhdl.github.io/SpinalDoc-RTD/)** for its expressive Scala-based hardware description, `Axi4` / `Axi4CC` ecosystem, and SpinalSim/Verilator integration.
+- **[SpinalHDL](https://spinalhdl.github.io/SpinalDoc-RTD/)** for its expressive Scala-based hardware description, Axi4 / Axi4CC ecosystem, and SpinalSim/Verilator integration.
 - **[Yosys](https://yosyshq.net/yosys/)**, **[nextpnr-himbaechel](https://github.com/YosysHQ/nextpnr)**, and **[Apicula](https://github.com/YosysHQ/apicula)** for the open-source FPGA synthesis, place-and-route, and Gowin bitstream packing toolchain.
 - **[nand2mario/ddr3-tang-primer-20k](https://github.com/nand2mario/ddr3-tang-primer-20k)** for the foundational Tang Primer 20K pin constraints, PLL setup, and reference Gowin DDR3 PHY bring-up.
 - **LLM coding assistants** that greatly helped throughout architecture, bring-up, debugging, and verification: **Gemini** (via **Antigravity**) and **DeepSeek** (via **OpenCode**).
@@ -104,4 +82,4 @@ This project would not have been possible without:
 ## License
 
 - **SpinalHDL implementation & scripts:** [MIT License](LICENSE), Léonard Adamo ([Juste-Leo2](https://github.com/Juste-Leo2))
-- **PLL wrapper & board constraints (`src/`):** [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), adapted from [nand2mario/ddr3-tang-primer-20k](https://github.com/nand2mario/ddr3-tang-primer-20k)
+- **PLL wrapper & board constraints (src/):** [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), adapted from [nand2mario/ddr3-tang-primer-20k](https://github.com/nand2mario/ddr3-tang-primer-20k)
