@@ -22,9 +22,9 @@ Each configuration was tested across 2 consecutive SRAM flash + `fpga_run.py --p
 | :--- | :--- |
 | Top-level | Ddr3UartDemoTop (64-bit AXI4 @ 75.94 MHz, DDR3 @ 303.75 MHz) |
 | Bitstream | [demo/Ddr3UartDemoTop_ide.fs](../demo/Ddr3UartDemoTop_ide.fs) (4512 KiB) |
-| Resources | 6112 Logic, 2328 REG, 0 BSRAM |
-| Fmax io_fclk | **385.94 MHz** (target 303.77 MHz — PASS) |
-| Fmax clkoutd | 70.85 MHz (target 75.94 MHz — UART bench FSM path) |
+| Resources | 5058 Logic, 2264 REG, 0 BSRAM |
+| Fmax io_fclk | **422.92 MHz** (target 303.77 MHz — PASS) |
+| Fmax clkoutd | **77.51 MHz** (target 75.94 MHz — PASS) |
 
 ---
 

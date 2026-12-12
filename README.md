@@ -11,8 +11,8 @@ Measured on physical hardware at 75.94 MHz controller clock / 303.75 MHz DDR3 CK
 
 | Toolchain | Sequential (2 KiB) | Pipelined (256 B) | Timing (`clkoutd` Demo) |
 |---|---|---|---|
-| **Open-Source** (Yosys + nextpnr + Apicula) | 579.6 MB/s WR / 550.1 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **582.9 MB/s** RD | 93.40 MHz (PASS) |
-| **Gowin IDE** (`gw_sh`) | 579.8 MB/s WR / 549.9 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **583.5 MB/s** RD | 70.85 MHz (Tester 77.13 MHz) |
+| **Open-Source** (Yosys + nextpnr + Apicula) | 579.6 MB/s WR / 550.1 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **582.9 MB/s** RD | 94.74 MHz (PASS) |
+| **Gowin IDE** (`gw_sh`) | 579.8 MB/s WR / 549.9 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **583.5 MB/s** RD | 77.51 MHz (PASS) |
 
 - Detailed Open-Source benchmarks: [doc/bench-oss.md](doc/bench-oss.md)
 - Detailed Gowin IDE benchmarks: [doc/bench-IDE.md](doc/bench-IDE.md)

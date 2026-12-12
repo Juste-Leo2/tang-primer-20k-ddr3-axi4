@@ -11,7 +11,7 @@ import spinal.lib.bus.amba4.axi._
  */
 class Ddr3TesterTop(
   val axiConfig: Axi4Config = Ddr3Axi4.defaultAxiConfig(),
-  val ddrConfig: Ddr3Config = Ddr3Config.tangPrimer20k(),
+  val ddrConfig: Ddr3Config = Ddr3Config.tangPrimer20k(enableDebug = true),
   val testBursts: Int = 1024,
   val useAsyncAxiClock: Boolean = false
 ) extends Component {

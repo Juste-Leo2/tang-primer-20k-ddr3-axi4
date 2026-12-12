@@ -177,19 +177,19 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   // Passive calibration diagnostics packed into io.dbg_cal (no FSM impact):
   // [31:24]=wlWstep, [23]=wlAt0, [22]=wlAt7, [21:20]=wrMode,
   // [19:16]=scoreT0, [15:12]=scoreT1, [11:8]=scoreT2, [7:0]=missMask
-  val dbg_wlWstep   = Reg(Bits(8 bits)) init(0)
-  val dbg_wlFlags   = Reg(Bits(2 bits)) init(0)
-  val dbg_scoreT0   = Reg(Bits(4 bits)) init(B"4'hF")
-  val dbg_scoreT1   = Reg(Bits(4 bits)) init(B"4'hF")
-  val dbg_scoreT2   = Reg(Bits(4 bits)) init(B"4'hF")
-  val dbg_missMask  = Reg(Bits(8 bits)) init(0)
-  val best0Miss     = Reg(Bits(8 bits)) init(0)
-  val bestWMiss     = Reg(Bits(8 bits)) init(0)
+  val dbg_wlWstep   = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
+  val dbg_wlFlags   = if (config.enableDebug) Reg(Bits(2 bits)) init(0) else null
+  val dbg_scoreT0   = if (config.enableDebug) Reg(Bits(4 bits)) init(B"4'hF") else null
+  val dbg_scoreT1   = if (config.enableDebug) Reg(Bits(4 bits)) init(B"4'hF") else null
+  val dbg_scoreT2   = if (config.enableDebug) Reg(Bits(4 bits)) init(B"4'hF") else null
+  val dbg_missMask  = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
+  val best0Miss     = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
+  val bestWMiss     = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
   // Pre-calib diagnostic W=0..39 sweep table (40x4-bit bestCnt scores, HW only)
-  val diagActive    = RegInit(False)
-  val diagDone      = RegInit(False)
-  val diagW         = Reg(UInt(6 bits)) init(0)
-  val diagScores    = Vec(Reg(Bits(4 bits)) init(B"4'hF"), 40)
+  val diagActive    = if (config.enableDebug) RegInit(False) else null
+  val diagDone      = if (config.enableDebug) RegInit(False) else null
+  val diagW         = if (config.enableDebug) Reg(UInt(6 bits)) init(0) else null
+  val diagScores    = if (config.enableDebug) Vec(Reg(Bits(4 bits)) init(B"4'hF"), 40) else null
 
   // DLL read-delay sweep, RELATIVE to the DLL lock, via the DQS dynamic
   // steppers (RLOADN/RMOVE/RDIR). Measured facts
@@ -574,8 +574,10 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlVoteN := 0
               wlVoteCnt := 0
               wlevel_tries := wlevel_tries + 1
-              when(wlevel_tries === 0 && wlVerdict) { dbg_wlFlags(0) := True }
-              when(wstep === 7 && wlVerdict)        { dbg_wlFlags(1) := True }
+              if (config.enableDebug) {
+                when(wlevel_tries === 0 && wlVerdict) { dbg_wlFlags(0) := True }
+                when(wstep === 7 && wlVerdict)        { dbg_wlFlags(1) := True }
+              }
             // Watchdog: after 2 full wstep turns with no lock, stop looping
             // and continue with a sentinel (W=FF on UART). A silent infinite
             // loop here bricks the board with zero diagnostics; the data-eye
@@ -584,7 +586,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
             when(wlevel_tries === 511) {
               wlevel_done := True
               wstep := B"8'hFF"
-              dbg_wlWstep := B"8'hFF"
+              if (config.enableDebug) dbg_wlWstep := B"8'hFF"
               setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
             } elsewhen(!wlVerdict || wstep.asUInt < 8) {
               // Warmup: never lock below wstep 8. The first strobes after
@@ -599,7 +601,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlevel_cnt := wlevel_cnt + 1
               when(wlevel_cnt === config.wlevelCount - 1) {
                 wlevel_done := True
-                dbg_wlWstep := wstep
+                if (config.enableDebug) dbg_wlWstep := wstep
                 // Apply the lock offset (default 0 = lock where counted).
                 wstep := (wstep.asUInt.resize(9).asSInt + S(config.WL_LOCK_OFF, 9 bits))(7 downto 0).asBits
                 setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
@@ -674,16 +676,18 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               bestWSel := 0
               bestWRot := 0
               bestWMode := 0
-              dbg_scoreT0 := B"4'hF"
-              dbg_scoreT1 := B"4'hF"
-              dbg_scoreT2 := B"4'hF"
-              dbg_missMask := 0
-              best0Miss := 0
-              bestWMiss := 0
-              diagActive := False
-              diagDone := False
-              diagW := 0
-              for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+              if (config.enableDebug) {
+                dbg_scoreT0 := B"4'hF"
+                dbg_scoreT1 := B"4'hF"
+                dbg_scoreT2 := B"4'hF"
+                dbg_missMask := 0
+                best0Miss := 0
+                bestWMiss := 0
+                diagActive := False
+                diagDone := False
+                diagW := 0
+                for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+              }
             }
             rcalib_cnt := 0
             rcalib_tries := 0
@@ -738,20 +742,17 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
             // Burst 2 of 2 (tCCD = 4 tCK = 1 pclk), same address.
             setCmd(2, CMD_Read, B"3'b0", B"1'b1".resize(config.rowWidth) |<< 12)
           }
-          is(if (config.isSimulation) (config.RCD / 4 + 10) else (config.RCD / 4 + 9)) {
+          val latchCyc = if (config.isSimulation) (config.RCD / 4 + 10) else (config.RCD / 4 + 9)
+          val evalBase = latchCyc + 1
+          when(cycle >= evalBase && cycle < evalBase + 8) {
+            rotScorer.evalStep((cycle - evalBase).resize(3))
+          }
+          is(latchCyc) {
             // Latch at the functional data_ready cycle (same RPOINT phase).
             rotScorer.trainLatch := (io.phy.dq_in(7) ## io.phy.dq_in(6) ## io.phy.dq_in(5) ## io.phy.dq_in(4) ##
                                      io.phy.dq_in(3) ## io.phy.dq_in(2) ## io.phy.dq_in(1) ## io.phy.dq_in(0))
           }
-          is(config.RCD / 4 + 11) {
-            // Pipeline stage 1: register 8x128b rotation popcounts.
-            rotScorer.captureStage1()
-          }
-          is(config.RCD / 4 + 12) {
-            // Pipeline stage 2: register 8-way max rotation score/index.
-            rotScorer.captureStage2()
-          }
-          is(config.RCD / 4 + 13) {
+          is(evalBase + 8) {
             // $display is simulation-only: the formal backend lowers
             // report() to assert(1'b0), which would fail the proof.
             // Gated on settled (non-transient) slots only: anchor/navigate/
@@ -1065,7 +1066,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                 bestPos := rclkpos
                 bestSel := rclksel
                 bestRot := sweepRot
-                dbg_missMask := rotScorer.sweepMiss
+                if (config.enableDebug) dbg_missMask := rotScorer.sweepMiss
               }
               rclksel := (rclksel.asUInt + 1).asBits
               when(rclksel === 7) {
@@ -1101,7 +1102,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                         best0Pos := bestPos
                         best0Sel := bestSel
                         best0Rot := bestRot
-                        best0Miss := dbg_missMask
+                        if (config.enableDebug) best0Miss := dbg_missMask
                       }
                       when(tryMode < maxTryMode) {
                         val nextM = (tryMode + 1).resize(2)
@@ -1117,7 +1118,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                           bestSel := best0Sel
                           bestRot := best0Rot
                           wrMode := bestMode
-                          dbg_missMask := best0Miss
+                          if (config.enableDebug) dbg_missMask := best0Miss
                         }
                         shiftCalDone := True
                         if (!config.isSimulation) dllSweepDone := True
@@ -1270,72 +1271,12 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                   // locks real.
                   when(!training) {
                     if (!config.isSimulation) {
-                      when(diagActive) {
-                        diagScores(diagW) := bestCnt.asBits
-                        when(diagW < 39) {
-                          diagW := diagW + 1
-                          wstep := (diagW + 1).asBits.resized
-                          wserRstCnt := 5
-                          dllSweepDone := False
-                          scanOn := False
-                          shiftCalDone := False
-                          tryMode := 0
-                          wrMode := 0
-                          bestCnt := 0
-                          rcalib_tries := 0
-                          rclkpos := 0
-                          rclksel := 0
-                          bestRot := 0
-                          bistRewrite()
-                        } otherwise {
-                          // Sweep done: restore WRLVL wstep and run a clean normal
-                          // calibration pass via bistRewrite() so DLL/wser_rst settle
-                          // fully before memtest starts.
-                          diagActive := False
-                          diagDone := True
-                          wstep := wlSavedWstep
-                          wBase := wlSavedWstep
-                          wTry := 0
-                          wOffMag := 0
-                          wOffNeg := False
-                          bestWCnt := 0
-                          dbg_scoreT0 := B"4'hF"
-                          dbg_scoreT1 := B"4'hF"
-                          dbg_scoreT2 := B"4'hF"
-                          dbg_missMask := 0
-                          wserRstCnt := 5
-                          dllSweepDone := False
-                          scanOn := False
-                          shiftCalDone := False
-                          tryMode := 0
-                          wrMode := 0
-                          bestCnt := 0
-                          rcalib_tries := 0
-                          rclkpos := 0
-                          rclksel := 0
-                          bestRot := 0
-                          bistRewrite()
+                      def doWStepRetry(): Unit = {
+                        if (config.enableDebug) {
+                          when(wTry === 0) { dbg_scoreT0 := bestCnt.asBits }
+                          when(wTry === 1) { dbg_scoreT1 := bestCnt.asBits }
+                          when(wTry === 2) { dbg_scoreT2 := bestCnt.asBits }
                         }
-                      } elsewhen(!diagDone) {
-                        diagActive := True
-                        diagW := 0
-                        wstep := 0
-                        wserRstCnt := 5
-                        dllSweepDone := False
-                        scanOn := False
-                        shiftCalDone := False
-                        tryMode := 0
-                        wrMode := 0
-                        bestCnt := 0
-                        rcalib_tries := 0
-                        rclkpos := 0
-                        rclksel := 0
-                        bestRot := 0
-                        bistRewrite()
-                      } otherwise {
-                        when(wTry === 0) { dbg_scoreT0 := bestCnt.asBits }
-                        when(wTry === 1) { dbg_scoreT1 := bestCnt.asBits }
-                        when(wTry === 2) { dbg_scoreT2 := bestCnt.asBits }
                         when(bestCnt < 8 && ((wTry < 2) || (wOffMag <= 56))) {
                           when(wTry === 0 || bestCnt > bestWCnt) {
                             bestWCnt := bestCnt
@@ -1344,7 +1285,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                             bestWSel := bestSel
                             bestWRot := bestRot
                             bestWMode := wrMode
-                            bestWMiss := dbg_missMask
+                            if (config.enableDebug) bestWMiss := dbg_missMask
                           }
                           val nextMag = (wOffMag === 4) ? U(8, 6 bits) | (wOffMag + 2)
                           when(wTry === 0) {
@@ -1396,11 +1337,81 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                             bestSel := bestWSel
                             bestRot := bestWRot
                             wrMode := bestWMode
-                            dbg_missMask := bestWMiss
+                            if (config.enableDebug) dbg_missMask := bestWMiss
                           }
                           rcalib_done := True
                           setCmd(0, CMD_PreCharge, B"3'b0", B"0".resized)
                         }
+                      }
+
+                      if (config.enableDebug) {
+                        when(diagActive) {
+                          diagScores(diagW) := bestCnt.asBits
+                          when(diagW < 39) {
+                            diagW := diagW + 1
+                            wstep := (diagW + 1).asBits.resized
+                            wserRstCnt := 5
+                            dllSweepDone := False
+                            scanOn := False
+                            shiftCalDone := False
+                            tryMode := 0
+                            wrMode := 0
+                            bestCnt := 0
+                            rcalib_tries := 0
+                            rclkpos := 0
+                            rclksel := 0
+                            bestRot := 0
+                            bistRewrite()
+                          } otherwise {
+                            // Sweep done: restore WRLVL wstep and run a clean normal
+                            // calibration pass via bistRewrite() so DLL/wser_rst settle
+                            // fully before memtest starts.
+                            diagActive := False
+                            diagDone := True
+                            wstep := wlSavedWstep
+                            wBase := wlSavedWstep
+                            wTry := 0
+                            wOffMag := 0
+                            wOffNeg := False
+                            bestWCnt := 0
+                            dbg_scoreT0 := B"4'hF"
+                            dbg_scoreT1 := B"4'hF"
+                            dbg_scoreT2 := B"4'hF"
+                            dbg_missMask := 0
+                            wserRstCnt := 5
+                            dllSweepDone := False
+                            scanOn := False
+                            shiftCalDone := False
+                            tryMode := 0
+                            wrMode := 0
+                            bestCnt := 0
+                            rcalib_tries := 0
+                            rclkpos := 0
+                            rclksel := 0
+                            bestRot := 0
+                            bistRewrite()
+                          }
+                        } elsewhen(!diagDone) {
+                          diagActive := True
+                          diagW := 0
+                          wstep := 0
+                          wserRstCnt := 5
+                          dllSweepDone := False
+                          scanOn := False
+                          shiftCalDone := False
+                          tryMode := 0
+                          wrMode := 0
+                          bestCnt := 0
+                          rcalib_tries := 0
+                          rclkpos := 0
+                          rclksel := 0
+                          bestRot := 0
+                          bistRewrite()
+                        } otherwise {
+                          doWStepRetry()
+                        }
+                      } else {
+                        doWStepRetry()
                       }
                     } else {
                       rcalib_done := True
@@ -1425,7 +1436,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               }
             }
           }
-          is(config.RCD / 4 + 13 + config.RP / 4) {
+          is((if (config.isSimulation) (config.RCD / 4 + 10) else (config.RCD / 4 + 9)) + 9 + config.RP / 4) {
             busy  := False
             state := Ddr3State.IDLE
           }
@@ -1620,170 +1631,24 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
 
         def driveDm(r: Ddr3Req, halfWord: Int): Bits = ~r.wstrb(halfWord * 2 + 1 downto halfWord * 2)
 
+        val isFirstWr  = (cycle === config.RCD / 4)
+        val issueWrCmd = trainDone ? isFirstWr | (isFirstWr || wrHavePending)
+        val wrAccept   = !trainDone && canAcceptWrStream && io.req.valid
+
+        when(issueWrCmd) {
+          val writeA = trainDone ? (col.resized | B"16'h1400".resized) | (col.resized | B"16'h1000".resized)
+          setCmd(config.RCD % 4, CMD_Write, bank, writeA)
+        }
+
+        st1Valid := issueWrCmd
+        when(issueWrCmd) { st1Req := reqReg }
+        st2Valid := st1Valid
+        st2Req   := st1Req
+        st3Valid := st2Valid
+        st3Req   := st2Req
+
         when(trainDone) {
-          // Calibration write path (closed-page with AutoPrecharge, unchanged)
-          when(cycle === config.RCD / 4) {
-            val writeA = (col.resized | B"16'h1400".resized) // A[12]=1 (BL8), A[10]=1 (AutoPrecharge)
-            setCmd(config.RCD % 4, CMD_Write, bank, writeA)
-          }
-
-          // wrMode: 0=norm, 1=dqAdv(-1tCK), 2=burstDly1(+1tCK), 3=burstDly2(+2tCK)
-          when(cycle === (config.RCD + config.CWL) / 4) {
-            switch(wrMode) {
-              is(0) {
-                dqs_out := B"8'b0100_0000"
-                dqs_oen := B"4'b0011"
-                dq_oen  := B"4'b0111"
-                dq_out(6) := 0
-                dq_out(7) := reqReg.wdata(15 downto 0)
-                dm_out(6) := B"2'b11"
-                dm_out(7) := ~reqReg.wstrb(1 downto 0)
-              }
-              is(1) {
-                dqs_out := B"8'b0100_0000"
-                dqs_oen := B"4'b0011"
-                dq_oen  := B"4'b0011"
-                dq_out(4) := B"16'h0"
-                dq_out(5) := reqReg.wdata(15 downto 0)
-                dq_out(6) := reqReg.wdata(31 downto 16)
-                dq_out(7) := reqReg.wdata(47 downto 32)
-                dm_out(4) := B"2'b11"
-                dm_out(5) := ~reqReg.wstrb(1 downto 0)
-                dm_out(6) := ~reqReg.wstrb(3 downto 2)
-                dm_out(7) := ~reqReg.wstrb(5 downto 4)
-              }
-              is(2) {
-                // +1 tCK burst delay: preamble at D6=0, D7=0
-                dqs_out := 0
-                dqs_oen := B"4'b0111"
-              }
-              is(3) {
-                // +2 tCK burst delay: idle in cycle 2
-              }
-            }
-          }
-
-          when(cycle === (config.RCD + config.CWL) / 4 + 1) {
-            switch(wrMode) {
-              is(0) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                dq_out(0) := reqReg.wdata(31 downto 16)
-                dq_out(1) := reqReg.wdata(47 downto 32)
-                dq_out(2) := reqReg.wdata(63 downto 48)
-                dq_out(3) := reqReg.wdata(79 downto 64)
-                dq_out(4) := reqReg.wdata(95 downto 80)
-                dq_out(5) := reqReg.wdata(111 downto 96)
-                dq_out(6) := reqReg.wdata(127 downto 112)
-                dq_out(7) := 0
-                dm_out(0) := ~reqReg.wstrb(3 downto 2)
-                dm_out(1) := ~reqReg.wstrb(5 downto 4)
-                dm_out(2) := ~reqReg.wstrb(7 downto 6)
-                dm_out(3) := ~reqReg.wstrb(9 downto 8)
-                dm_out(4) := ~reqReg.wstrb(11 downto 10)
-                dm_out(5) := ~reqReg.wstrb(13 downto 12)
-                dm_out(6) := ~reqReg.wstrb(15 downto 14)
-                dm_out(7) := B"2'b11"
-              }
-              is(1) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                dq_out(0) := reqReg.wdata(63 downto 48)
-                dq_out(1) := reqReg.wdata(79 downto 64)
-                dq_out(2) := reqReg.wdata(95 downto 80)
-                dq_out(3) := reqReg.wdata(111 downto 96)
-                dq_out(4) := reqReg.wdata(127 downto 112)
-                dq_out(5) := B"16'h0"
-                dq_out(6) := B"16'h0"
-                dq_out(7) := 0
-                dm_out(0) := ~reqReg.wstrb(7 downto 6)
-                dm_out(1) := ~reqReg.wstrb(9 downto 8)
-                dm_out(2) := ~reqReg.wstrb(11 downto 10)
-                dm_out(3) := ~reqReg.wstrb(13 downto 12)
-                dm_out(4) := ~reqReg.wstrb(15 downto 14)
-                dm_out(5) := B"2'b11"
-                dm_out(6) := B"2'b11"
-                dm_out(7) := B"2'b11"
-              }
-              is(2) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                dq_out(0) := 0
-                dq_out(1) := reqReg.wdata(15 downto 0)
-                dq_out(2) := reqReg.wdata(31 downto 16)
-                dq_out(3) := reqReg.wdata(47 downto 32)
-                dq_out(4) := reqReg.wdata(63 downto 48)
-                dq_out(5) := reqReg.wdata(79 downto 64)
-                dq_out(6) := reqReg.wdata(95 downto 80)
-                dq_out(7) := reqReg.wdata(111 downto 96)
-                dm_out(0) := B"2'b11"
-                dm_out(1) := ~reqReg.wstrb(1 downto 0)
-                dm_out(2) := ~reqReg.wstrb(3 downto 2)
-                dm_out(3) := ~reqReg.wstrb(5 downto 4)
-                dm_out(4) := ~reqReg.wstrb(7 downto 6)
-                dm_out(5) := ~reqReg.wstrb(9 downto 8)
-                dm_out(6) := ~reqReg.wstrb(11 downto 10)
-                dm_out(7) := ~reqReg.wstrb(13 downto 12)
-              }
-              is(3) {
-                dqs_out := B"8'b0101_0100" // D0=0,D1=0 pre; D2=1,D3=0..D6=1,D7=0
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0001"      // D2..D7 driven
-                dq_out(2) := 0
-                dq_out(3) := reqReg.wdata(15 downto 0)
-                dq_out(4) := reqReg.wdata(31 downto 16)
-                dq_out(5) := reqReg.wdata(47 downto 32)
-                dq_out(6) := reqReg.wdata(63 downto 48)
-                dq_out(7) := reqReg.wdata(79 downto 64)
-                dm_out(2) := B"2'b11"
-                dm_out(3) := ~reqReg.wstrb(1 downto 0)
-                dm_out(4) := ~reqReg.wstrb(3 downto 2)
-                dm_out(5) := ~reqReg.wstrb(5 downto 4)
-                dm_out(6) := ~reqReg.wstrb(7 downto 6)
-                dm_out(7) := ~reqReg.wstrb(9 downto 8)
-              }
-            }
-          }
-
-          // Cycle 4: Postamble completion (held low) then all return to high-Z
-          when(cycle === (config.RCD + config.CWL) / 4 + 2) {
-            switch(wrMode) {
-              is(0, 1) {
-                dqs_out := 0
-                dqs_oen := B"4'b1110"      // TX0=0 held low for 1/2 CK postamble
-                dq_oen  := B"4'b1111"
-              }
-              is(2) {
-                dqs_out := B"8'b0000_0001" // D0=1 (b7), D1=0, D2=0 postamble
-                dqs_oen := B"4'b1100"
-                dq_oen  := B"4'b1110"
-                dq_out(0) := reqReg.wdata(127 downto 112)
-                dq_out(1) := 0
-                dm_out(0) := ~reqReg.wstrb(15 downto 14)
-                dm_out(1) := B"2'b11"
-              }
-              is(3) {
-                dqs_out := B"8'b0000_0101" // D0=1,D1=0,D2=1,D3=0,D4=0,D5=0 postamble
-                dqs_oen := B"4'b1000"
-                dq_oen  := B"4'b1100"
-                dq_out(0) := reqReg.wdata(95 downto 80)
-                dq_out(1) := reqReg.wdata(111 downto 96)
-                dq_out(2) := reqReg.wdata(127 downto 112)
-                dq_out(3) := 0
-                dm_out(0) := ~reqReg.wstrb(11 downto 10)
-                dm_out(1) := ~reqReg.wstrb(13 downto 12)
-                dm_out(2) := ~reqReg.wstrb(15 downto 14)
-                dm_out(3) := B"2'b11"
-              }
-            }
-          }
-
           when(cycle === ((wrMode >= 2) ? U(32 / 4, 7 bits) | U(28 / 4, 7 bits))) {
-            // Calib write done: training write -> back to IDLE for the
-            // poison write; poison write -> to the sweep (re-ACTs the row).
             trainDone := False
             when(needPoison) {
               state := Ddr3State.IDLE
@@ -1794,23 +1659,6 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
             }
           }
         } otherwise {
-          // Functional open-page + back-to-back streaming WRITE (A[10]=0, tCCD = 1 pclk)
-          val isFirstWr  = (cycle === config.RCD / 4)
-          val issueWrCmd = isFirstWr || wrHavePending
-          val wrAccept   = canAcceptWrStream && io.req.valid
-
-          when(issueWrCmd) {
-            val writeA = (col.resized | B"16'h1000".resized) // A[12]=1 (BL8), A[10]=0 (keep row open)
-            setCmd(config.RCD % 4, CMD_Write, bank, writeA)
-          }
-
-          st1Valid := issueWrCmd
-          when(issueWrCmd) { st1Req := reqReg }
-          st2Valid := st1Valid
-          st2Req   := st1Req
-          st3Valid := st2Valid
-          st3Req   := st2Req
-
           when(wrAccept) {
             reqReg        := io.req.payload
             wrHavePending := True
@@ -1818,144 +1666,6 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
           } otherwise {
             wrHavePending := False
             wrStreamOpen  := False
-          }
-
-          switch(wrMode) {
-            is(0) {
-              when(st1Valid && !st2Valid) {
-                dqs_out := B"8'b0100_0000"
-                dqs_oen := B"4'b0011"
-                dq_oen  := B"4'b0111"
-                dq_out(6) := 0
-                dq_out(7) := st1Req.wdata(15 downto 0)
-                dm_out(6) := B"2'b11"
-                dm_out(7) := driveDm(st1Req, 0)
-              } elsewhen(st2Valid) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                for (j <- 0 until 7) {
-                  dq_out(j) := st2Req.wdata((j + 1) * 16 + 15 downto (j + 1) * 16)
-                  dm_out(j) := driveDm(st2Req, j + 1)
-                }
-                when(st1Valid) {
-                  dq_out(7) := st1Req.wdata(15 downto 0)
-                  dm_out(7) := driveDm(st1Req, 0)
-                } otherwise {
-                  dq_out(7) := 0
-                  dm_out(7) := B"2'b11"
-                }
-              } elsewhen(st3Valid) {
-                dqs_out := 0
-                dqs_oen := B"4'b1110"
-                dq_oen  := B"4'b1111"
-              }
-            }
-            is(1) {
-              when(st1Valid && !st2Valid) {
-                dqs_out := B"8'b0100_0000"
-                dqs_oen := B"4'b0011"
-                dq_oen  := B"4'b0011"
-                dq_out(4) := 0
-                dm_out(4) := B"2'b11"
-                for (j <- 0 until 3) {
-                  dq_out(5 + j) := st1Req.wdata(j * 16 + 15 downto j * 16)
-                  dm_out(5 + j) := driveDm(st1Req, j)
-                }
-              } elsewhen(st2Valid) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                for (j <- 0 until 5) {
-                  dq_out(j) := st2Req.wdata((j + 3) * 16 + 15 downto (j + 3) * 16)
-                  dm_out(j) := driveDm(st2Req, j + 3)
-                }
-                when(st1Valid) {
-                  for (j <- 0 until 3) {
-                    dq_out(5 + j) := st1Req.wdata(j * 16 + 15 downto j * 16)
-                    dm_out(5 + j) := driveDm(st1Req, j)
-                  }
-                } otherwise {
-                  for (j <- 5 until 8) {
-                    dq_out(j) := 0
-                    dm_out(j) := B"2'b11"
-                  }
-                }
-              } elsewhen(st3Valid) {
-                dqs_out := 0
-                dqs_oen := B"4'b1110"
-                dq_oen  := B"4'b1111"
-              }
-            }
-            is(2) {
-              when(st1Valid && !st2Valid) {
-                dqs_out := 0
-                dqs_oen := B"4'b0111"
-              } elsewhen(st2Valid && !st3Valid) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                dq_out(0) := 0
-                dm_out(0) := B"2'b11"
-                for (j <- 0 until 7) {
-                  dq_out(j + 1) := st2Req.wdata(j * 16 + 15 downto j * 16)
-                  dm_out(j + 1) := driveDm(st2Req, j)
-                }
-              } elsewhen(st3Valid && st2Valid) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                dq_out(0) := st3Req.wdata(127 downto 112)
-                dm_out(0) := driveDm(st3Req, 7)
-                for (j <- 0 until 7) {
-                  dq_out(j + 1) := st2Req.wdata(j * 16 + 15 downto j * 16)
-                  dm_out(j + 1) := driveDm(st2Req, j)
-                }
-              } elsewhen(st3Valid) {
-                dqs_out := B"8'b0000_0001"
-                dqs_oen := B"4'b1100"
-                dq_oen  := B"4'b1110"
-                dq_out(0) := st3Req.wdata(127 downto 112)
-                dq_out(1) := 0
-                dm_out(0) := driveDm(st3Req, 7)
-                dm_out(1) := B"2'b11"
-              }
-            }
-            is(3) {
-              when(st2Valid && !st3Valid) {
-                dqs_out := B"8'b0101_0100"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0001"
-                dq_out(2) := 0
-                dm_out(2) := B"2'b11"
-                for (j <- 0 until 5) {
-                  dq_out(3 + j) := st2Req.wdata(j * 16 + 15 downto j * 16)
-                  dm_out(3 + j) := driveDm(st2Req, j)
-                }
-              } elsewhen(st3Valid && st2Valid) {
-                dqs_out := B"8'b0101_0101"
-                dqs_oen := B"4'b0000"
-                dq_oen  := B"4'b0000"
-                for (j <- 0 until 3) {
-                  dq_out(j) := st3Req.wdata((j + 5) * 16 + 15 downto (j + 5) * 16)
-                  dm_out(j) := driveDm(st3Req, j + 5)
-                }
-                for (j <- 0 until 5) {
-                  dq_out(3 + j) := st2Req.wdata(j * 16 + 15 downto j * 16)
-                  dm_out(3 + j) := driveDm(st2Req, j)
-                }
-              } elsewhen(st3Valid) {
-                dqs_out := B"8'b0000_0101"
-                dqs_oen := B"4'b1000"
-                dq_oen  := B"4'b1100"
-                for (j <- 0 until 3) {
-                  dq_out(j) := st3Req.wdata((j + 5) * 16 + 15 downto (j + 5) * 16)
-                  dm_out(j) := driveDm(st3Req, j + 5)
-                }
-                dq_out(3) := 0
-                dm_out(3) := B"2'b11"
-              }
-            }
           }
 
           when(issueWrCmd) {
@@ -1967,6 +1677,144 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
           when(!issueWrCmd && !st1Valid && !st2Valid && !st3Valid && (wrCooldown === 0)) {
             busy  := False
             state := Ddr3State.IDLE
+          }
+        }
+
+        switch(wrMode) {
+          is(0) {
+            when(st1Valid && !st2Valid) {
+              dqs_out := B"8'b0100_0000"
+              dqs_oen := B"4'b0011"
+              dq_oen  := B"4'b0111"
+              dq_out(6) := 0
+              dq_out(7) := st1Req.wdata(15 downto 0)
+              dm_out(6) := B"2'b11"
+              dm_out(7) := driveDm(st1Req, 0)
+            } elsewhen(st2Valid) {
+              dqs_out := B"8'b0101_0101"
+              dqs_oen := B"4'b0000"
+              dq_oen  := B"4'b0000"
+              for (j <- 0 until 7) {
+                dq_out(j) := st2Req.wdata((j + 1) * 16 + 15 downto (j + 1) * 16)
+                dm_out(j) := driveDm(st2Req, j + 1)
+              }
+              when(st1Valid) {
+                dq_out(7) := st1Req.wdata(15 downto 0)
+                dm_out(7) := driveDm(st1Req, 0)
+              } otherwise {
+                dq_out(7) := 0
+                dm_out(7) := B"2'b11"
+              }
+            } elsewhen(st3Valid) {
+              dqs_out := 0
+              dqs_oen := B"4'b1110"
+              dq_oen  := B"4'b1111"
+            }
+          }
+          is(1) {
+            when(st1Valid && !st2Valid) {
+              dqs_out := B"8'b0100_0000"
+              dqs_oen := B"4'b0011"
+              dq_oen  := B"4'b0011"
+              dq_out(4) := 0
+              dm_out(4) := B"2'b11"
+              for (j <- 0 until 3) {
+                dq_out(5 + j) := st1Req.wdata(j * 16 + 15 downto j * 16)
+                dm_out(5 + j) := driveDm(st1Req, j)
+              }
+            } elsewhen(st2Valid) {
+              dqs_out := B"8'b0101_0101"
+              dqs_oen := B"4'b0000"
+              dq_oen  := B"4'b0000"
+              for (j <- 0 until 5) {
+                dq_out(j) := st2Req.wdata((j + 3) * 16 + 15 downto (j + 3) * 16)
+                dm_out(j) := driveDm(st2Req, j + 3)
+              }
+              when(st1Valid) {
+                for (j <- 0 until 3) {
+                  dq_out(5 + j) := st1Req.wdata(j * 16 + 15 downto j * 16)
+                  dm_out(5 + j) := driveDm(st1Req, j)
+                }
+              } otherwise {
+                for (j <- 5 until 8) {
+                  dq_out(j) := 0
+                  dm_out(j) := B"2'b11"
+                }
+              }
+            } elsewhen(st3Valid) {
+              dqs_out := 0
+              dqs_oen := B"4'b1110"
+              dq_oen  := B"4'b1111"
+            }
+          }
+          is(2) {
+            when(st1Valid && !st2Valid) {
+              dqs_out := 0
+              dqs_oen := B"4'b0111"
+            } elsewhen(st2Valid && !st3Valid) {
+              dqs_out := B"8'b0101_0101"
+              dqs_oen := B"4'b0000"
+              dq_oen  := B"4'b0000"
+              dq_out(0) := 0
+              dm_out(0) := B"2'b11"
+              for (j <- 0 until 7) {
+                dq_out(j + 1) := st2Req.wdata(j * 16 + 15 downto j * 16)
+                dm_out(j + 1) := driveDm(st2Req, j)
+              }
+            } elsewhen(st3Valid && st2Valid) {
+              dqs_out := B"8'b0101_0101"
+              dqs_oen := B"4'b0000"
+              dq_oen  := B"4'b0000"
+              dq_out(0) := st3Req.wdata(127 downto 112)
+              dm_out(0) := driveDm(st3Req, 7)
+              for (j <- 0 until 7) {
+                dq_out(j + 1) := st2Req.wdata(j * 16 + 15 downto j * 16)
+                dm_out(j + 1) := driveDm(st2Req, j)
+              }
+            } elsewhen(st3Valid) {
+              dqs_out := B"8'b0000_0001"
+              dqs_oen := B"4'b1100"
+              dq_oen  := B"4'b1110"
+              dq_out(0) := st3Req.wdata(127 downto 112)
+              dq_out(1) := 0
+              dm_out(0) := driveDm(st3Req, 7)
+              dm_out(1) := B"2'b11"
+            }
+          }
+          is(3) {
+            when(st2Valid && !st3Valid) {
+              dqs_out := B"8'b0101_0100"
+              dqs_oen := B"4'b0000"
+              dq_oen  := B"4'b0001"
+              dq_out(2) := 0
+              dm_out(2) := B"2'b11"
+              for (j <- 0 until 5) {
+                dq_out(3 + j) := st2Req.wdata(j * 16 + 15 downto j * 16)
+                dm_out(3 + j) := driveDm(st2Req, j)
+              }
+            } elsewhen(st3Valid && st2Valid) {
+              dqs_out := B"8'b0101_0101"
+              dqs_oen := B"4'b0000"
+              dq_oen  := B"4'b0000"
+              for (j <- 0 until 3) {
+                dq_out(j) := st3Req.wdata((j + 5) * 16 + 15 downto (j + 5) * 16)
+                dm_out(j) := driveDm(st3Req, j + 5)
+              }
+              for (j <- 0 until 5) {
+                dq_out(3 + j) := st2Req.wdata(j * 16 + 15 downto j * 16)
+                dm_out(3 + j) := driveDm(st2Req, j)
+              }
+            } elsewhen(st3Valid) {
+              dqs_out := B"8'b0000_0101"
+              dqs_oen := B"4'b1000"
+              dq_oen  := B"4'b1100"
+              for (j <- 0 until 3) {
+                dq_out(j) := st3Req.wdata((j + 5) * 16 + 15 downto (j + 5) * 16)
+                dm_out(j) := driveDm(st3Req, j + 5)
+              }
+              dq_out(3) := 0
+              dm_out(3) := B"2'b11"
+            }
           }
         }
       }
@@ -2063,18 +1911,20 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
     bestWSel := 0
     bestWRot := 0
     bestWMode := 0
-    dbg_wlWstep := 0
-    dbg_wlFlags := 0
-    dbg_scoreT0 := B"4'hF"
-    dbg_scoreT1 := B"4'hF"
-    dbg_scoreT2 := B"4'hF"
-    dbg_missMask := 0
-    best0Miss := 0
-    bestWMiss := 0
-    diagActive := False
-    diagDone := False
-    diagW := 0
-    for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+    if (config.enableDebug) {
+      dbg_wlWstep := 0
+      dbg_wlFlags := 0
+      dbg_scoreT0 := B"4'hF"
+      dbg_scoreT1 := B"4'hF"
+      dbg_scoreT2 := B"4'hF"
+      dbg_missMask := 0
+      best0Miss := 0
+      bestWMiss := 0
+      diagActive := False
+      diagDone := False
+      diagW := 0
+      for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+    }
     rotScorer.resetScorer()
     training := True
     trainDone := False
@@ -2113,13 +1963,16 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   val dqVec = Vec(io.phy.dq_in(0), io.phy.dq_in(1), io.phy.dq_in(2), io.phy.dq_in(3),
                   io.phy.dq_in(4), io.phy.dq_in(5), io.phy.dq_in(6), io.phy.dq_in(7))
   val dqPrevVec = Vec((0 until 8).map(j => RegNext(io.phy.dq_in(j)) init(0)))
-  def derot(j: Int): UInt = (U(j, 4 bits) - bestRot.resize(4))(2 downto 0)
-  val needRotSplit = (bestRot =/= 0)
-  val rdataVec = Vec(Bits(16 bits), 8)
-  for (j <- 0 until 8) {
-    val slot = derot(j)
-    rdataVec(j) := (needRotSplit && U(j, 3 bits) < bestRot) ? dqPrevVec(slot) | dqVec(slot)
-  }
+  // Select previous vs current pclk per raw slot before rotating (slot s needs
+  // dqPrevVec when (s + bestRot) >= 8, i.e. bestRot >= (8 - s)). Then use a
+  // 3-stage barrel shifter (1, 2, 4 slots) instead of two 8-to-1 128-bit muxes.
+  val selVec = Vec((0 until 8).map { s =>
+    if (s == 0) dqVec(0)
+    else Mux(bestRot >= U(8 - s, 3 bits), dqPrevVec(s), dqVec(s))
+  })
+  val rotS0 = Vec((0 until 8).map(j => Mux(bestRot(0), selVec((j + 7) & 7), selVec(j))))
+  val rotS1 = Vec((0 until 8).map(j => Mux(bestRot(1), rotS0((j + 6) & 7), rotS0(j))))
+  val rdataVec = Vec((0 until 8).map(j => Mux(bestRot(2), rotS1((j + 4) & 7), rotS1(j))))
   io.rsp.valid := data_ready
   io.rsp.rdata := (rdataVec(7) ## rdataVec(6) ## rdataVec(5) ## rdataVec(4) ##
                    rdataVec(3) ## rdataVec(2) ## rdataVec(1) ## rdataVec(0))
@@ -2176,9 +2029,14 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   io.best_rot         := bestRot
   io.best_score       := bestCnt
   io.dbg_state        := state.asBits
-  io.dbg_cal          := dbg_wlWstep ## dbg_wlFlags ## wrMode.asBits ## dbg_scoreT0 ## dbg_scoreT1 ## dbg_scoreT2 ## dbg_missMask
-  for (i <- 0 until 40) {
-    io.dbg_wsweep(i * 4 + 3 downto i * 4) := diagScores(i)
+  if (config.enableDebug) {
+    io.dbg_cal := dbg_wlWstep ## dbg_wlFlags ## wrMode.asBits ## dbg_scoreT0 ## dbg_scoreT1 ## dbg_scoreT2 ## dbg_missMask
+    for (i <- 0 until 40) {
+      io.dbg_wsweep(i * 4 + 3 downto i * 4) := diagScores(i)
+    }
+  } else {
+    io.dbg_cal    := 0
+    io.dbg_wsweep := 0
   }
 
   Ddr3FormalProps.bind(this)
