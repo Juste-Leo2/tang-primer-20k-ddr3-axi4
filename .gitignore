@@ -14,6 +14,7 @@ out/
 # Gowin EDA & Open-Source flow outputs
 build_eda/
 build_oss/
+impl/
 
 # Simulation artifacts & traces
 archives/simulation/*.vvp
