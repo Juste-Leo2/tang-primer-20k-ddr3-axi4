@@ -17,27 +17,24 @@ Measured on physical hardware at 75.94 MHz controller clock / 303.75 MHz DDR3 CK
 - Detailed Open-Source benchmarks: [doc/bench-oss.md](doc/bench-oss.md)
 - Detailed Gowin IDE benchmarks (32 / 64 / 128-bit & queue scaling): [doc/bench-IDE.md](doc/bench-IDE.md)
 
-## Quick PC ↔ DDR3 Demo (`demo/`)
+## Quick PC ↔ DDR3 Demo (demo/)
 
-Ready-to-run bitstreams + pyserial visualizer in [demo/](demo/) (**no Mill or Gowin IDE required**): just run `setup.bat` and flash the prebuilt [Ddr3UartDemoTop_oss.fs](demo/Ddr3UartDemoTop_oss.fs) (open-source flow, default) or [Ddr3UartDemoTop_ide.fs](demo/Ddr3UartDemoTop_ide.fs) (`--ide`) via [demo_ddr3.py](demo/demo_ddr3.py):
+Ready-to-run bitstreams + pyserial visualizer in [demo/](demo/) (**no Mill, Gowin IDE, or pre-installed Python required**): just run `run-demo.bat` (downloads local `uv` + `openFPGALoader` if missing, auto-detects the COM port, and flashes [Ddr3UartDemoTop_oss.fs](demo/Ddr3UartDemoTop_oss.fs) by default, or [Ddr3UartDemoTop_ide.fs](demo/Ddr3UartDemoTop_ide.fs) with `--IDE`):
 
 <p align="center">
   <a href="doc/demo.gif"><img src="doc/demo.gif" width="340" alt="Tang Primer 20K DDR3 Demo" /></a>
 </p>
 
 ```powershell
-# 1. One-time setup (downloads Mill + OSS CAD Suite including openFPGALoader)
-setup.bat
+# Plug-and-play: auto-installs uv + openFPGALoader if needed, detects COM port,
+# flashes the OSS bitstream to SRAM, round-trips an RGB image + text, and graphs live MB/s
+.\run-demo.bat
 
-# 2. Flash the prebuilt OSS demo bitstream to SRAM, round-trip an RGB image + message in DDR3,
-#    and display a live AXI4 Write/Read throughput & peak graph (COM8 @ 115200 baud)
-.venv\Scripts\python.exe demo\demo_ddr3.py --flash --port COM8
+# Run the 100-iteration workload + row-miss + scalar latency suite
+.\run-demo.bat --workload
 
-# Or run the 100-iteration workload + row-miss + scalar latency suite
-.venv\Scripts\python.exe demo\demo_ddr3.py --flash --workload --port COM8
-
-# Use --ide to flash the Gowin IDE prebuilt bitstream instead of the OSS default
-.venv\Scripts\python.exe demo\demo_ddr3.py --ide --flash --port COM8
+# Use --IDE to flash the Gowin IDE prebuilt bitstream instead of the OSS default
+.\run-demo.bat --IDE
 ```
 
 > **Board tip:** if you re-flash SRAM repeatedly while the board stays powered and observe a data/calibration glitch, unplug and replug the USB cable to power-cycle the SDRAM/PHY cleanly before running `--flash`.
@@ -51,7 +48,7 @@ setup.bat
 SpinalHDL commands (Windows):
 
 ```powershell
-setup.bat                                           # Downloads Mill + OSS CAD Suite (Verilator, openFPGALoader)
+.\setup-dev.bat                                     # Downloads Mill + OSS CAD Suite (Verilator, openFPGALoader) + w64devkit
 
 .\mill.bat -i ddr3.runMain ddr3.Ddr3Gen             # Generate Verilog in hw/gen/ (flags: --32 | --128, --cdc, --outstanding N)
 .\mill.bat -i ddr3.test                             # Run all Verilator unit tests (24 tests)

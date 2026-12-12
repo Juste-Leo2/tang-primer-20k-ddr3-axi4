@@ -9,7 +9,7 @@ Build and flash the Tang Primer 20K DDR3 controller and demo bitstreams with the
 
 ## Prerequisites
 
-1. Run `setup.bat` from the repository root to download `mill.bat` and `oss-cad-suite` (Yosys, `openFPGALoader`, Verilator).
+1. Run `setup-dev.bat` from the repository root to download `mill.bat` and `oss-cad-suite` (Yosys, `openFPGALoader`, Verilator).
 2. Build `apicula` (`ddr3-clean`) and rebuild the `GW2A-18C` chipdb, then build `nextpnr-himbaechel` (`ddr3-clean`) pointing to that chipdb.
 
 ## Build & Flash Commands

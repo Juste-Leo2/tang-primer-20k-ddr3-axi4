@@ -4,7 +4,7 @@ Build and flash the Tang Primer 20K DDR3 controller and demo bitstreams using th
 
 ## Prerequisites
 
-1. Run `setup.bat` from the repository root (installs `mill.bat` and `oss-cad-suite`, including `openFPGALoader`).
+1. Run `setup-dev.bat` from the repository root (installs `mill.bat` and `oss-cad-suite`, including `openFPGALoader`).
 2. Install Gowin EDA (tested with **Gowin EDA 1.9.10.03**).
 3. Set `GOWIN_HOME` to your Gowin installation directory (or pass `--gowin-home` to `eda-flow.py`), so `gw_sh` can be located.
 

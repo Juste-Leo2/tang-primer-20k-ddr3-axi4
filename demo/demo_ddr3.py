@@ -18,6 +18,7 @@ import subprocess
 import sys
 import time
 import serial
+import serial.tools.list_ports
 
 DEMO_DIR = Path(__file__).resolve().parent
 REPO_DIR = DEMO_DIR.parent
@@ -218,6 +219,36 @@ def bar_and_spark(val: float, peak: float, hist: deque[float], ceiling: float = 
     return f"[{bar}] {val:5.1f} MB/s (peak {peak:5.1f})  {spark}"
 
 
+def detect_serial_port(baud: int) -> str:
+    ports = list(serial.tools.list_ports.comports())
+    if not ports:
+        raise RuntimeError("No serial ports found. Connect the Tang Primer 20K via USB or pass --port COMx.")
+
+    def score(p: object) -> tuple[int, str]:
+        desc = f"{getattr(p, 'description', '')} {getattr(p, 'manufacturer', '')}".lower()
+        vid = getattr(p, "vid", None)
+        if vid in (0x0403, 0x359F, 0x1A86, 0x10C4) or any(
+            k in desc for k in ("tang", "sipeed", "bl702", "ftdi", "usb serial", "uart", "jtag")
+        ):
+            return (0, p.device)
+        return (1, p.device)
+
+    ordered = sorted(ports, key=score)
+    for p in ordered:
+        try:
+            with serial.Serial(p.device, baud, timeout=0.4) as ser:
+                ser.reset_input_buffer()
+                ser.write(b"P")
+                if ser.read(1) == b"!":
+                    print(f"[uart] Auto-detected Tang Primer 20K on {p.device}")
+                    return p.device
+        except Exception:
+            continue
+
+    avail = ", ".join(f"{p.device} ({p.description})" for p in ordered)
+    raise RuntimeError(f"Could not auto-detect Tang Primer 20K UART bridge. Available ports: {avail}. Pass --port COMx.")
+
+
 def main() -> int:
     os.system("")
     ap = argparse.ArgumentParser(description="PC <-> Tang Primer 20K DDR3 UART demo + live bandwidth graph")
@@ -226,7 +257,7 @@ def main() -> int:
     src_grp.add_argument("--oss", action="store_true", help="Use open-source bitstream demo/Ddr3UartDemoTop_oss.fs (default)")
     src_grp.add_argument("--ide", "--IDE", dest="ide", action="store_true", help="Use Gowin IDE bitstream demo/Ddr3UartDemoTop_ide.fs")
     ap.add_argument("--fs", type=Path, default=None, help="Override bitstream .fs path for --flash")
-    ap.add_argument("--port", default="COM8", help="Serial port (default: COM8)")
+    ap.add_argument("--port", default=None, help="Serial port (default: auto-detect)")
     ap.add_argument("--baud", type=int, default=115200, help="UART baud rate (default: 115200)")
     ap.add_argument("--samples", type=int, default=30, help="Live throughput samples (default: 30)")
     ap.add_argument("--bursts", type=int, default=8, help="2 KiB bursts per sample (default: 8 -> 16 KiB)")
@@ -239,9 +270,11 @@ def main() -> int:
         fs_path = args.fs if args.fs is not None else (DEFAULT_IDE_FS if args.ide else DEFAULT_OSS_FS)
         flash_demo(fs_path)
 
-    with serial.Serial(args.port, args.baud, timeout=2.0) as ser:
+    port = args.port if args.port else detect_serial_port(args.baud)
+
+    with serial.Serial(port, args.baud, timeout=2.0) as ser:
         ping_ddr3(ser)
-        print(f"[OK] Tang Primer 20K DDR3 bridge ready on {args.port} @ {args.baud} baud")
+        print(f"[OK] Tang Primer 20K DDR3 bridge ready on {port} @ {args.baud} baud")
 
         if args.workload:
             run_workload_suite(ser, runs=args.runs, pipe_only=args.pipe_only)
