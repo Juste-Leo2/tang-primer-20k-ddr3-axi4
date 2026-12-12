@@ -9,10 +9,10 @@ Open-source DDR3 + AXI4 memory subsystem written in **SpinalHDL** for the **Sipe
 
 Measured on physical hardware at 75.94 MHz controller clock / 303.75 MHz DDR3 CK (607.5 MB/s theoretical 64-bit AXI4 ceiling):
 
-| Toolchain | Sequential (2 KiB) | Pipelined (256 B) | Timing (`clkoutd`) |
+| Toolchain | Sequential (2 KiB) | Pipelined (256 B) | Timing (`clkoutd` Demo) |
 |---|---|---|---|
-| **Open-Source** (Yosys + nextpnr + Apicula) | 579.3 MB/s WR / 549.3 MB/s RD | **600.1 MB/s** WR (peak 603.1) / **582.0 MB/s** RD | 79.25 MHz (PASS) |
-| **Gowin IDE** (`gw_sh`) | 579.9 MB/s WR / 550.0 MB/s RD | **599.3 MB/s** WR / **582.4 MB/s** RD (732.0 mixed) | 77.10 MHz (PASS) |
+| **Open-Source** (Yosys + nextpnr + Apicula) | 579.6 MB/s WR / 550.1 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **582.9 MB/s** RD | 93.40 MHz (PASS) |
+| **Gowin IDE** (`gw_sh`) | 579.8 MB/s WR / 549.9 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **583.5 MB/s** RD | 70.85 MHz (Tester 77.13 MHz) |
 
 - Detailed Open-Source benchmarks: [doc/bench-oss.md](doc/bench-oss.md)
 - Detailed Gowin IDE benchmarks (32 / 64 / 128-bit & queue scaling): [doc/bench-IDE.md](doc/bench-IDE.md)

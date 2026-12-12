@@ -32,7 +32,7 @@ if exist "%UV_EXE%" (
     curl.exe -fLo "!UV_ZIP!" "%UV_URL%"
     if errorlevel 1 goto :error_uv
     if not exist "%UV_DIR%" mkdir "%UV_DIR%"
-    powershell -NoProfile -Command "Expand-Archive -Path '!UV_ZIP!' -DestinationPath '%UV_DIR%' -Force"
+    tar.exe -xf "!UV_ZIP!" -C "%UV_DIR%"
     del /f /q "!UV_ZIP!"
     if not exist "%UV_EXE%" goto :error_uv
     echo [OK] uv installed in tools\uv.
