@@ -24,3 +24,7 @@ Contenu déplacé par les refactorings (`git mv`, historique conservé via
 - `sim-legacy/` : `Makefile` et `run_sim.ps1`.
 - `docs-2026-10-02-07/` : 16 markdowns intermédiaires + `HANDOFF.md` /
   `audit.md` racines.
+- `docs-apicula-2026-12/` : 16 notes et jalons intermédiaires de reverse
+  engineering Apicula/`nextpnr` (novembre–décembre 2026).
+- `tests/` : anciens scripts de debug open-source (`diff_fs.py`,
+  `gw_probe.py`, `inspect_pnr.py`).
