@@ -15,7 +15,7 @@ Measured on physical hardware at 75.94 MHz controller clock / 303.75 MHz DDR3 CK
 | **Gowin IDE** (`gw_sh`) | 579.8 MB/s WR / 549.9 MB/s RD | **599.5 MB/s** WR (peak 603.1) / **583.5 MB/s** RD | 70.85 MHz (Tester 77.13 MHz) |
 
 - Detailed Open-Source benchmarks: [doc/bench-oss.md](doc/bench-oss.md)
-- Detailed Gowin IDE benchmarks (32 / 64 / 128-bit & queue scaling): [doc/bench-IDE.md](doc/bench-IDE.md)
+- Detailed Gowin IDE benchmarks: [doc/bench-IDE.md](doc/bench-IDE.md)
 
 ## Quick PC ↔ DDR3 Demo (demo/)
 
