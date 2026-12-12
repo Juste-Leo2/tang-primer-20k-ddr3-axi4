@@ -17,16 +17,20 @@ private[ddr3] class Ddr3RotationScorer(trainPat: Bits) extends Area {
     patBeats(i)   := trainPat(i * 16 + 15 downto i * 16)
   }
 
-  private val rotScores = Vec(UInt(4 bits), 8)
+  private val rotScores    = Vec(UInt(4 bits), 8)
+  private val rotMissMasks = Vec(Bits(8 bits), 8)
   for (r <- 0 until 8) {
     var acc: UInt = U(0, 4 bits)
     for (i <- 0 until 8) {
-      acc = acc + (latchBeats(i) === patBeats((i + r) % 8)).asUInt.resize(4)
+      val eq = latchBeats(i) === patBeats((i + r) % 8)
+      acc = acc + eq.asUInt.resize(4)
+      rotMissMasks(r)(i) := !eq
     }
     rotScores(r) := acc
   }
 
   val rotScoresReg = Vec(Reg(UInt(4 bits)) init(0), 8)
+  val rotMissReg   = Vec(Reg(Bits(8 bits)) init(0), 8)
 
   private val treeS1 = Vec(UInt(4 bits), 4)
   private val treeI1 = Vec(UInt(3 bits), 4)
@@ -50,22 +54,27 @@ private[ddr3] class Ddr3RotationScorer(trainPat: Bits) extends Area {
 
   val sweepScore = Reg(UInt(4 bits)) init(0)
   val sweepRot   = Reg(UInt(3 bits)) init(0)
+  val sweepMiss  = Reg(Bits(8 bits)) init(0)
 
   def captureStage1(): Unit = {
     rotScoresReg := rotScores
+    rotMissReg   := rotMissMasks
   }
 
   def captureStage2(): Unit = {
     sweepScore := topScore
     sweepRot   := topIdx
+    sweepMiss  := rotMissReg(topIdx)
   }
 
   def resetScorer(): Unit = {
     for (r <- 0 until 8) {
       rotScoresReg(r) := 0
+      rotMissReg(r)   := 0
     }
     sweepScore := 0
     sweepRot   := 0
+    sweepMiss  := 0
     trainLatch := 0
   }
 }
