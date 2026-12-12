@@ -39,7 +39,14 @@ def flash_demo(fs_path: Path, board: str = "tangprimer20k") -> None:
     if local_exe.exists():
         env["PATH"] = f"{local_exe.parent}{os.pathsep}{local_exe.parent.parent / 'lib'}{os.pathsep}{env.get('PATH', '')}"
     print(f"[flash] {fs_path.name} ({fs_path.stat().st_size // 1024} KiB) -> FPGA SRAM...")
-    subprocess.run([exe, "-b", board, "-m", str(fs_path)], cwd=str(REPO_DIR), env=env, check=True)
+    try:
+        subprocess.run([exe, "-b", board, "-m", str(fs_path)], cwd=str(REPO_DIR), env=env, check=True)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError(
+            f"openFPGALoader failed (exit {exc.returncode}). "
+            "On Windows, if the JTAG cable is not detected, use Zadig (https://zadig.akeo.ie/) "
+            "to install the WinUSB driver on the JTAG interface (keep the UART/COM interface on its default USB Serial driver)."
+        ) from exc
 
 
 def read_exact(ser: serial.Serial, n: int) -> bytes:
@@ -246,7 +253,11 @@ def detect_serial_port(baud: int) -> str:
             continue
 
     avail = ", ".join(f"{p.device} ({p.description})" for p in ordered)
-    raise RuntimeError(f"Could not auto-detect Tang Primer 20K UART bridge. Available ports: {avail}. Pass --port COMx.")
+    raise RuntimeError(
+        f"Could not auto-detect Tang Primer 20K UART bridge. Available ports: {avail}. Pass --port COMx. "
+        "(Windows driver tip: use Zadig https://zadig.akeo.ie/ only on the JTAG interface with WinUSB, "
+        "and keep the UART/COM interface on the default USB Serial / CDC driver.)"
+    )
 
 
 def main() -> int:
