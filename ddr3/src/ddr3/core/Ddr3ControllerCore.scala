@@ -742,20 +742,17 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
             // Burst 2 of 2 (tCCD = 4 tCK = 1 pclk), same address.
             setCmd(2, CMD_Read, B"3'b0", B"1'b1".resize(config.rowWidth) |<< 12)
           }
-          is(if (config.isSimulation) (config.RCD / 4 + 10) else (config.RCD / 4 + 9)) {
+          val latchCyc = if (config.isSimulation) (config.RCD / 4 + 10) else (config.RCD / 4 + 9)
+          val evalBase = latchCyc + 1
+          when(cycle >= evalBase && cycle < evalBase + 8) {
+            rotScorer.evalStep((cycle - evalBase).resize(3))
+          }
+          is(latchCyc) {
             // Latch at the functional data_ready cycle (same RPOINT phase).
             rotScorer.trainLatch := (io.phy.dq_in(7) ## io.phy.dq_in(6) ## io.phy.dq_in(5) ## io.phy.dq_in(4) ##
                                      io.phy.dq_in(3) ## io.phy.dq_in(2) ## io.phy.dq_in(1) ## io.phy.dq_in(0))
           }
-          is(config.RCD / 4 + 11) {
-            // Pipeline stage 1: register 8x128b rotation popcounts.
-            rotScorer.captureStage1()
-          }
-          is(config.RCD / 4 + 12) {
-            // Pipeline stage 2: register 8-way max rotation score/index.
-            rotScorer.captureStage2()
-          }
-          is(config.RCD / 4 + 13) {
+          is(evalBase + 8) {
             // $display is simulation-only: the formal backend lowers
             // report() to assert(1'b0), which would fail the proof.
             // Gated on settled (non-transient) slots only: anchor/navigate/
@@ -1439,7 +1436,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               }
             }
           }
-          is(config.RCD / 4 + 13 + config.RP / 4) {
+          is((if (config.isSimulation) (config.RCD / 4 + 10) else (config.RCD / 4 + 9)) + 9 + config.RP / 4) {
             busy  := False
             state := Ddr3State.IDLE
           }
