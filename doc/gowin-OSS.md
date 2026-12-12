@@ -9,7 +9,7 @@ Build and flash the Tang Primer 20K DDR3 controller and demo bitstreams with the
 
 ## Prerequisites
 
-1. Run `setup-dev.bat` from the repository root to download `mill.bat` and `oss-cad-suite` (Yosys, `openFPGALoader`, Verilator).
+1. Run `setup-dev.bat` from the repository root to download `mill.bat` and `oss-cad-suite` (Yosys, `openFPGALoader`, Verilator). If your Yosys build does not include the GW2A `DLL` blackbox yet, use Yosys `master` (or pass `--yosys-lib <path-to-cells_xtra_gw2a.v>`).
 2. Clone and build `apicula` (`ddr3-clean`) and rebuild the `GW2A-18C` chipdb.
 3. Clone and build `nextpnr-himbaechel` (`ddr3-clean`) pointing to that chipdb. On Windows, building `nextpnr-himbaechel` inside **WSL2** (Ubuntu/Linux) is recommended: `oss-flow.py` automatically invokes `wsl` when `--nextpnr` is a Linux path (e.g. `/home/<user>/nextpnr/build/nextpnr-himbaechel`) and converts Windows paths on the fly.
 

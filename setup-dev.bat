@@ -36,8 +36,8 @@ if exist "%MILL_BAT%" (
 echo.
 
 :: 3. Setup oss-cad-suite
-set "OSS_REL=2026-11-28"
-set "OSS_TAG=20261128"
+set "OSS_REL=2026-12-11"
+set "OSS_TAG=20261211"
 set "OSS_URL=https://github.com/YosysHQ/oss-cad-suite-build/releases/download/%OSS_REL%/oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
 set "OSS_MARKER=%OSS_DIR%\.oss-cad-suite-version"
 
