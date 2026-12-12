@@ -138,3 +138,29 @@ From `Ddr3Axi4Test` (`Ddr3Config.isSimulation = true`, simplified PHY loopback, 
 | **Pipelined Mixed R/W 256 B same-row (Comb)** | 732.0 MB/s | 1215.0 MB/s *(full-duplex W+R / 128b DQ)* | **60.2%** |
 
 *Note: all hardware percentages include periodic 7.8 us (592 `pclk` cycles) SDRAM auto-refreshes (`tRFC = 64 CK`).*
+
+---
+
+## 6. 2026-12-12 Parity Re-Benchmark (Gowin EDA 1.9.11.03, Same RTL as OSS)
+
+Re-measured on **2026-12-12** on the exact same RTL commit as [`doc/bench-oss.md`](bench-oss.md) (`demo/Ddr3UartDemoTop_ide.fs`, SRAM `-m` only):
+
+### `Ddr3TesterTop` Across Bus Widths (1000 Passes × 2 Runs)
+
+| Mode | Logic | REG | BSRAM | HW Status (Run 1 & Run 2) | `W_avg` / `R_avg` (cycles) |
+|---|---|---|---|---|---|
+| **32-bit** (`--32`) | 6675 | 2564 | 1 | **1000/1000 PASS, 0 FAIL** | 4205.0 / 4382.0 |
+| **64-bit** *(default)* | 6715 | 2601 | 1 | **1000/1000 PASS, 0 FAIL** | 2274.8 / 2397.1 |
+| **128-bit** (`--128`) | 5853 | 2291 | 5 | **1000/1000 PASS, 0 FAIL** | 1295.9 / 1559.3 |
+
+*(64-bit `Ddr3TesterTop` STA: `clkoutd` 67.86 MHz, `io_fclk` 552.28 MHz; `Ddr3UartDemoTop` `Logic=6112`, `REG=2328`, `clkoutd` 70.85 MHz, `io_fclk` 385.94 MHz.)*
+
+### `Ddr3UartDemoTop` (64-bit AXI4, 3 Consecutive Runs Verified)
+
+- **Sequential 2 KiB same-row hits:** `579.8` WR (peak `585.2`) / `549.9` RD (peak `558.7`) MB/s (`564.5` comb)
+- **Pipelined 256 B same-row hits:** **`599.5` WR** (peak `603.1`) / **`583.5` RD** (peak `588.3`) MB/s (`591.4` comb)
+- **Pipelined 256 B 100% row-miss:** `596.1` WR (peak `600.8`) / `578.7` RD (peak `584.9`) MB/s (`587.3` comb)
+- **Pipelined 64 B same-row hits:** `466.2` WR / `568.8` RD MB/s (`512.4` comb)
+- **Pipelined Mixed R/W 256 B (same-row, RAW):** **`731.9` MB/s** combined
+- **16 B cache-line latency (same-row hit):** WR `7.1` cyc (`93 ns`, min `7.0`), RD `18.5` cyc (`243 ns`, min `18.2`)
+
