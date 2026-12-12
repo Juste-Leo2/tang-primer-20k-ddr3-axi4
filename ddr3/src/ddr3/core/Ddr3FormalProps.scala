@@ -17,6 +17,8 @@ private[ddr3] object Ddr3FormalProps {
         // P2: response handshake mirrors data_ready
         assert(io.rsp.valid === data_ready)
         // P3: 128-bit assembly wiring with locked de-rotation + cross-cycle split reassembly
+        def derot(j: Int): UInt = (U(j, 4 bits) - bestRot.resize(4))(2 downto 0)
+        val needRotSplit = (bestRot =/= 0)
         for (j <- 0 until 8) {
           val slot = derot(j)
           val expBeat = (needRotSplit && U(j, 3 bits) < bestRot) ? dqPrevVec(slot) | dqVec(slot)
