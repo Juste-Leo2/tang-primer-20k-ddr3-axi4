@@ -1,39 +1,39 @@
-# Statistiques matérielles DDR3 — Démo `Ddr3UartDemoTop` (100 % Open-Source `Yosys + nextpnr + Apicula`)
+# DDR3 Hardware Benchmarks — `Ddr3UartDemoTop` (100% Open-Source `Yosys + nextpnr + Apicula`)
 
-Mesures relevées le **06/12/2026** sur **Tang Primer 20K** (`COM8 @ 115200 baud`, bitstream `build_oss/Ddr3UartDemoTop.fs` chargé en **SRAM `-m` uniquement**).
+Measured on **2026-12-06** on a physical **Tang Primer 20K** (`COM8 @ 115200 baud`, bitstream `build_oss/Ddr3UartDemoTop.fs` loaded into **SRAM `-m` only**).
 
 ---
 
-## 1. Synthèse & Placement/Routage (`nextpnr-himbaechel`, `seed 2`)
+## 1. Synthesis & Place/Route (`nextpnr-himbaechel`, `seed 2`)
 
-| Paramètre | Valeur mesurée |
+| Metric | Measured value |
 | :--- | :--- |
-| **Top-level** | `Ddr3UartDemoTop` (AXI4 64-bit @ `75.94 MHz`, DDR3 @ `303.75 MHz`) |
-| **Chaîne** | `Yosys` (`14198 KiB` synth JSON) → `nextpnr-himbaechel` (`seed 2`) → `Apicula gowin_pack` |
-| **Bitstream** | `build_oss/Ddr3UartDemoTop.fs` (`4 620 184` octets / `4511 KiB`) |
-| **Ressources** | `LUT=7749`, `DFF=2423`, `PLL=X0Y9/PLL`, `fclk_rst_ffs=52` |
-| **Fmax `io_fclk`** | **`610.50 MHz`** (cible `303.77 MHz` — `PASS`) |
-| **Fmax `clkoutd`** | **`79.25 MHz`** (cible `75.94 MHz` — `PASS`) |
+| **Top-level** | `Ddr3UartDemoTop` (64-bit AXI4 @ `75.94 MHz`, DDR3 @ `303.75 MHz`) |
+| **Toolchain** | `Yosys` (`14198 KiB` synth JSON) → `nextpnr-himbaechel` (`seed 2`) → `Apicula gowin_pack` |
+| **Bitstream** | `build_oss/Ddr3UartDemoTop.fs` (`4,620,184` bytes / `4511 KiB`) |
+| **Resources** | `LUT=7749`, `DFF=2423`, `PLL=X0Y9/PLL`, `fclk_rst_ffs=52` |
+| **Fmax `io_fclk`** | **`610.50 MHz`** (target `303.77 MHz` — `PASS`) |
+| **Fmax `clkoutd`** | **`79.25 MHz`** (target `75.94 MHz` — `PASS`) |
 
 ---
 
-## 2. Tests fonctionnels & Débit live (`demo/demo_ddr3.py`)
+## 2. Functional Checks & Live Throughput (`demo/demo_ddr3.py`)
 
-- **Ping bridge (`P` → `!`)** : `OK`
-- **Image RGB `32×16` (`1536 B` @ `0x00100000`)** : `OK` (`0` erreur sur les `1536` octets)
-- **Persistance texte (`0x00001000`)** : `Hello Tang Primer 20K DDR3! AXI4 64-bit round-trip OK.` (`OK`)
-- **Débit live (`16 KiB` bursts, `30` échantillons)** :
-  - **WR** : `579.5 MB/s` (peak **`584.9 MB/s`**)
-  - **RD** : `546.9 MB/s` (peak **`558.7 MB/s`**)
-- **Débit live (`16 KiB` bursts, `5` échantillons — vérification post-workload)** :
-  - **WR** : `574.9 MB/s` (peak **`582.2 MB/s`**)
-  - **RD** : `553.7 MB/s` (peak **`553.7 MB/s`**)
+- **Bridge ping (`P` → `!`)**: `OK`
+- **RGB image `32x16` (`1536 B` @ `0x00100000`)**: `OK` (`0` errors across all `1536` bytes)
+- **Text persistence (`0x00001000`)**: `Hello Tang Primer 20K DDR3! AXI4 64-bit round-trip OK.` (`OK`)
+- **Live throughput (`16 KiB` bursts, `30` samples)**:
+  - **WR**: `579.5 MB/s` (peak **`584.9 MB/s`**)
+  - **RD**: `546.9 MB/s` (peak **`558.7 MB/s`**)
+- **Live throughput (`16 KiB` bursts, `5` samples — post-workload verification)**:
+  - **WR**: `574.9 MB/s` (peak **`582.2 MB/s`**)
+  - **RD**: `553.7 MB/s` (peak **`553.7 MB/s`**)
 
 ---
 
-## 3. Matrice Séquentielle (1 transaction en vol, moyenne sur 100 runs/ligne, données vérifiées)
+## 3. Sequential Matrix (1 Transaction In-Flight, 100-Run Average/Row, Data Verified)
 
-Plafond théorique du bus AXI4 64-bit à `75.94 MHz` : **`607.5 MB/s`**.
+Theoretical single-direction ceiling of the 64-bit AXI4 bus at `75.94 MHz`: **`607.5 MB/s`**.
 
 | Workload | WR avg (peak) [MB/s] | RD avg (peak) [MB/s] | Comb avg [MB/s] |
 | :--- | :---: | :---: | :---: |
@@ -49,7 +49,7 @@ Plafond théorique du bus AXI4 64-bit à `75.94 MHz` : **`607.5 MB/s`**.
 
 ---
 
-## 4. Matrice Pipelinée Multi-Outstanding (file saturée, moyenne sur 100 runs/ligne, données vérifiées)
+## 4. Pipelined Multi-Outstanding Matrix (Queue-Saturated, 100-Run Average/Row, Data Verified)
 
 | Workload | WR avg (peak) [MB/s] | RD avg (peak) [MB/s] | Comb avg [MB/s] |
 | :--- | :---: | :---: | :---: |
@@ -64,11 +64,11 @@ Plafond théorique du bus AXI4 64-bit à `75.94 MHz` : **`607.5 MB/s`**.
 | `Pipelined Mixed R/W 16 B (same-row, RAW)` | `--` | `--` | `117.5` |
 | `Pipelined Mixed R/W 64 B (row-miss, RAW)` | `--` | `--` | `334.4` |
 
-*(En écriture pipelinée `256 B`, le contrôleur atteint **`603.1 MB/s`** soit **99,3 %** du débit théorique maximal `607.5 MB/s` du bus AXI4 64-bit @ `75.94 MHz`.)*
+*(For pipelined `256 B` writes, the controller reaches **`603.1 MB/s`**, i.e., **99.3%** of the theoretical `607.5 MB/s` ceiling of the 64-bit AXI4 bus at `75.94 MHz`.)*
 
 ---
 
-## 5. Latence scalaire / ligne de cache (moyenne sur `6400` transactions @ `75.94 MHz`)
+## 5. Scalar / Cache-Line Latency (Average Over `6,400` Transactions @ `75.94 MHz`)
 
 | Transaction (`AW->B` / `AR->RLAST`) | WR avg (`ns`, `min`) | RD avg (`ns`, `min`) |
 | :--- | :---: | :---: |
@@ -79,13 +79,13 @@ Plafond théorique du bus AXI4 64-bit à `75.94 MHz` : **`607.5 MB/s`**.
 
 ---
 
-## 6. Commande PowerShell (flash SRAM `-m` + démo + matrice `--workload`)
+## 6. PowerShell Commands (SRAM Flash `-m` + Demo + `--workload` Matrix)
 
 ```powershell
 .venv\Scripts\python.exe demo\demo_ddr3.py --flash --fs build_oss\Ddr3UartDemoTop.fs --port COM8; if ($LASTEXITCODE -eq 0) { .venv\Scripts\python.exe demo\demo_ddr3.py --workload --port COM8 }
 ```
 
-*(Si le bitstream `build_oss\Ddr3UartDemoTop.fs` est déjà en SRAM, ou pour relancer sans reflasher :)*
+*(If `build_oss\Ddr3UartDemoTop.fs` is already loaded in SRAM, or to re-run without reflashing:)*
 
 ```powershell
 .venv\Scripts\python.exe demo\demo_ddr3.py --port COM8; if ($LASTEXITCODE -eq 0) { .venv\Scripts\python.exe demo\demo_ddr3.py --workload --port COM8 }

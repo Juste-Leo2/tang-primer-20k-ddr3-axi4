@@ -37,7 +37,7 @@ All modes verified in Verilator (`ddr3.test`) and on physical Tang Primer 20K ha
 | **64-bit** *(default)* | 5019 LUT, 2278 REG, 1 BSRAM (77.1 MHz Fmax) | **579.9 / 550.0 MB/s** seq, **599.3 / 582.4 MB/s** pipe (732.0 mixed) | 932 passes, 0 fails (`maxOutstanding` = 8) |
 | **128-bit** (`--128`) | 4527 LUT, 1959 REG, 5 BSRAM | **~960 MB/s** (peak ~965) WR, **~794 MB/s** (peak ~804) RD | 1183 passes, 0 fails |
 
-- **Multi-outstanding pipelined & scalar latency (64-bit HW, `maxOutstanding` = 8, 100-run avg):** 64 B same-row pipelined **568.8 MB/s** RD / **466.4 MB/s** WR (+191.4% RD vs sequential), 256 B mixed R/W pipelined **732.0 MB/s** combined; 16 B read latency **18.5 cyc (243 ns)** same-row hit / **20.7 cyc (273 ns)** row-miss. Queue depth scaling (2 / 4 / 8 / 16) & full matrix in [`doc/bench.md`](doc/bench.md).
+- **Multi-outstanding pipelined & scalar latency (64-bit HW, `maxOutstanding` = 8, 100-run avg):** 64 B same-row pipelined **568.8 MB/s** RD / **466.4 MB/s** WR (+191.4% RD vs sequential), 256 B mixed R/W pipelined **732.0 MB/s** combined; 16 B read latency **18.5 cyc (243 ns)** same-row hit / **20.7 cyc (273 ns)** row-miss. Queue depth scaling (2 / 4 / 8 / 16) & full matrix in [`doc/bench-IDE.md`](doc/bench-IDE.md) (see [`doc/bench-oss.md`](doc/bench-oss.md) for the open-source Yosys/nextpnr/Apicula run).
 - **AXI4 integration notes:** supports `INCR` and `FIXED` bursts (not `WRAP`), expects `AxSIZE` matching the configured bus width (use `WSTRB` for partial/sub-word writes), queues up to `Ddr3Config.maxOutstanding` pending bursts (2 / 4 / 8 [default] / 16) in strict chronological order (RAW/WAR/WAW safe), and tracks a single open bank/row at a time.
 
 ## Quick PC ↔ DDR3 Demo (`demo/`)
@@ -79,7 +79,7 @@ python fpga_run.py --timeout 12 --pass-target 0     # Flash SRAM & verify live U
 ├── ddr3/src/ddr3/      # SpinalHDL sources (config/, phy/, core/, axi/, board/TangPrimer20kDdr3.scala, examples/)
 ├── ddr3/test/          # Verilator unit tests & formal properties (Ddr3FormalProof)
 ├── demo/               # Prebuilt Ddr3UartDemoTop.fs + demo_ddr3.py (UART round-trip + live MB/s graph)
-├── doc/                # Design docs, benchmark report (bench.md) & demo GIF (demo.gif)
+├── doc/                # Design docs, benchmark reports (bench-IDE.md, bench-oss.md) & demo GIF (demo.gif)
 ├── hw/gen/             # Pre-generated Verilog (Ddr3Controller, Ddr3Axi4, TangPrimer20kDdr3, Ddr3TesterTop, Ddr3UartDemoTop)
 ├── src/                # Tang Primer 20K constraints (tang20k.cst, ddr3.sdc) & Gowin_rPLL
 ├── eda-flow.py         # Headless Gowin synthesis, PnR & flash helper (--preset ddr3 | demo)
