@@ -177,19 +177,19 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   // Passive calibration diagnostics packed into io.dbg_cal (no FSM impact):
   // [31:24]=wlWstep, [23]=wlAt0, [22]=wlAt7, [21:20]=wrMode,
   // [19:16]=scoreT0, [15:12]=scoreT1, [11:8]=scoreT2, [7:0]=missMask
-  val dbg_wlWstep   = Reg(Bits(8 bits)) init(0)
-  val dbg_wlFlags   = Reg(Bits(2 bits)) init(0)
-  val dbg_scoreT0   = Reg(Bits(4 bits)) init(B"4'hF")
-  val dbg_scoreT1   = Reg(Bits(4 bits)) init(B"4'hF")
-  val dbg_scoreT2   = Reg(Bits(4 bits)) init(B"4'hF")
-  val dbg_missMask  = Reg(Bits(8 bits)) init(0)
-  val best0Miss     = Reg(Bits(8 bits)) init(0)
-  val bestWMiss     = Reg(Bits(8 bits)) init(0)
+  val dbg_wlWstep   = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
+  val dbg_wlFlags   = if (config.enableDebug) Reg(Bits(2 bits)) init(0) else null
+  val dbg_scoreT0   = if (config.enableDebug) Reg(Bits(4 bits)) init(B"4'hF") else null
+  val dbg_scoreT1   = if (config.enableDebug) Reg(Bits(4 bits)) init(B"4'hF") else null
+  val dbg_scoreT2   = if (config.enableDebug) Reg(Bits(4 bits)) init(B"4'hF") else null
+  val dbg_missMask  = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
+  val best0Miss     = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
+  val bestWMiss     = if (config.enableDebug) Reg(Bits(8 bits)) init(0) else null
   // Pre-calib diagnostic W=0..39 sweep table (40x4-bit bestCnt scores, HW only)
-  val diagActive    = RegInit(False)
-  val diagDone      = RegInit(False)
-  val diagW         = Reg(UInt(6 bits)) init(0)
-  val diagScores    = Vec(Reg(Bits(4 bits)) init(B"4'hF"), 40)
+  val diagActive    = if (config.enableDebug) RegInit(False) else null
+  val diagDone      = if (config.enableDebug) RegInit(False) else null
+  val diagW         = if (config.enableDebug) Reg(UInt(6 bits)) init(0) else null
+  val diagScores    = if (config.enableDebug) Vec(Reg(Bits(4 bits)) init(B"4'hF"), 40) else null
 
   // DLL read-delay sweep, RELATIVE to the DLL lock, via the DQS dynamic
   // steppers (RLOADN/RMOVE/RDIR). Measured facts
@@ -574,8 +574,10 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlVoteN := 0
               wlVoteCnt := 0
               wlevel_tries := wlevel_tries + 1
-              when(wlevel_tries === 0 && wlVerdict) { dbg_wlFlags(0) := True }
-              when(wstep === 7 && wlVerdict)        { dbg_wlFlags(1) := True }
+              if (config.enableDebug) {
+                when(wlevel_tries === 0 && wlVerdict) { dbg_wlFlags(0) := True }
+                when(wstep === 7 && wlVerdict)        { dbg_wlFlags(1) := True }
+              }
             // Watchdog: after 2 full wstep turns with no lock, stop looping
             // and continue with a sentinel (W=FF on UART). A silent infinite
             // loop here bricks the board with zero diagnostics; the data-eye
@@ -584,7 +586,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
             when(wlevel_tries === 511) {
               wlevel_done := True
               wstep := B"8'hFF"
-              dbg_wlWstep := B"8'hFF"
+              if (config.enableDebug) dbg_wlWstep := B"8'hFF"
               setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
             } elsewhen(!wlVerdict || wstep.asUInt < 8) {
               // Warmup: never lock below wstep 8. The first strobes after
@@ -599,7 +601,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               wlevel_cnt := wlevel_cnt + 1
               when(wlevel_cnt === config.wlevelCount - 1) {
                 wlevel_done := True
-                dbg_wlWstep := wstep
+                if (config.enableDebug) dbg_wlWstep := wstep
                 // Apply the lock offset (default 0 = lock where counted).
                 wstep := (wstep.asUInt.resize(9).asSInt + S(config.WL_LOCK_OFF, 9 bits))(7 downto 0).asBits
                 setCmd(0, CMD_SetModeReg, MR1(15 downto 13), MR1(12 downto 0)) // exit write leveling
@@ -674,16 +676,18 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
               bestWSel := 0
               bestWRot := 0
               bestWMode := 0
-              dbg_scoreT0 := B"4'hF"
-              dbg_scoreT1 := B"4'hF"
-              dbg_scoreT2 := B"4'hF"
-              dbg_missMask := 0
-              best0Miss := 0
-              bestWMiss := 0
-              diagActive := False
-              diagDone := False
-              diagW := 0
-              for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+              if (config.enableDebug) {
+                dbg_scoreT0 := B"4'hF"
+                dbg_scoreT1 := B"4'hF"
+                dbg_scoreT2 := B"4'hF"
+                dbg_missMask := 0
+                best0Miss := 0
+                bestWMiss := 0
+                diagActive := False
+                diagDone := False
+                diagW := 0
+                for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+              }
             }
             rcalib_cnt := 0
             rcalib_tries := 0
@@ -1065,7 +1069,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                 bestPos := rclkpos
                 bestSel := rclksel
                 bestRot := sweepRot
-                dbg_missMask := rotScorer.sweepMiss
+                if (config.enableDebug) dbg_missMask := rotScorer.sweepMiss
               }
               rclksel := (rclksel.asUInt + 1).asBits
               when(rclksel === 7) {
@@ -1101,7 +1105,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                         best0Pos := bestPos
                         best0Sel := bestSel
                         best0Rot := bestRot
-                        best0Miss := dbg_missMask
+                        if (config.enableDebug) best0Miss := dbg_missMask
                       }
                       when(tryMode < maxTryMode) {
                         val nextM = (tryMode + 1).resize(2)
@@ -1117,7 +1121,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                           bestSel := best0Sel
                           bestRot := best0Rot
                           wrMode := bestMode
-                          dbg_missMask := best0Miss
+                          if (config.enableDebug) dbg_missMask := best0Miss
                         }
                         shiftCalDone := True
                         if (!config.isSimulation) dllSweepDone := True
@@ -1270,72 +1274,12 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                   // locks real.
                   when(!training) {
                     if (!config.isSimulation) {
-                      when(diagActive) {
-                        diagScores(diagW) := bestCnt.asBits
-                        when(diagW < 39) {
-                          diagW := diagW + 1
-                          wstep := (diagW + 1).asBits.resized
-                          wserRstCnt := 5
-                          dllSweepDone := False
-                          scanOn := False
-                          shiftCalDone := False
-                          tryMode := 0
-                          wrMode := 0
-                          bestCnt := 0
-                          rcalib_tries := 0
-                          rclkpos := 0
-                          rclksel := 0
-                          bestRot := 0
-                          bistRewrite()
-                        } otherwise {
-                          // Sweep done: restore WRLVL wstep and run a clean normal
-                          // calibration pass via bistRewrite() so DLL/wser_rst settle
-                          // fully before memtest starts.
-                          diagActive := False
-                          diagDone := True
-                          wstep := wlSavedWstep
-                          wBase := wlSavedWstep
-                          wTry := 0
-                          wOffMag := 0
-                          wOffNeg := False
-                          bestWCnt := 0
-                          dbg_scoreT0 := B"4'hF"
-                          dbg_scoreT1 := B"4'hF"
-                          dbg_scoreT2 := B"4'hF"
-                          dbg_missMask := 0
-                          wserRstCnt := 5
-                          dllSweepDone := False
-                          scanOn := False
-                          shiftCalDone := False
-                          tryMode := 0
-                          wrMode := 0
-                          bestCnt := 0
-                          rcalib_tries := 0
-                          rclkpos := 0
-                          rclksel := 0
-                          bestRot := 0
-                          bistRewrite()
+                      def doWStepRetry(): Unit = {
+                        if (config.enableDebug) {
+                          when(wTry === 0) { dbg_scoreT0 := bestCnt.asBits }
+                          when(wTry === 1) { dbg_scoreT1 := bestCnt.asBits }
+                          when(wTry === 2) { dbg_scoreT2 := bestCnt.asBits }
                         }
-                      } elsewhen(!diagDone) {
-                        diagActive := True
-                        diagW := 0
-                        wstep := 0
-                        wserRstCnt := 5
-                        dllSweepDone := False
-                        scanOn := False
-                        shiftCalDone := False
-                        tryMode := 0
-                        wrMode := 0
-                        bestCnt := 0
-                        rcalib_tries := 0
-                        rclkpos := 0
-                        rclksel := 0
-                        bestRot := 0
-                        bistRewrite()
-                      } otherwise {
-                        when(wTry === 0) { dbg_scoreT0 := bestCnt.asBits }
-                        when(wTry === 1) { dbg_scoreT1 := bestCnt.asBits }
-                        when(wTry === 2) { dbg_scoreT2 := bestCnt.asBits }
                         when(bestCnt < 8 && ((wTry < 2) || (wOffMag <= 56))) {
                           when(wTry === 0 || bestCnt > bestWCnt) {
                             bestWCnt := bestCnt
@@ -1344,7 +1288,7 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                             bestWSel := bestSel
                             bestWRot := bestRot
                             bestWMode := wrMode
-                            bestWMiss := dbg_missMask
+                            if (config.enableDebug) bestWMiss := dbg_missMask
                           }
                           val nextMag = (wOffMag === 4) ? U(8, 6 bits) | (wOffMag + 2)
                           when(wTry === 0) {
@@ -1396,11 +1340,81 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
                             bestSel := bestWSel
                             bestRot := bestWRot
                             wrMode := bestWMode
-                            dbg_missMask := bestWMiss
+                            if (config.enableDebug) dbg_missMask := bestWMiss
                           }
                           rcalib_done := True
                           setCmd(0, CMD_PreCharge, B"3'b0", B"0".resized)
                         }
+                      }
+
+                      if (config.enableDebug) {
+                        when(diagActive) {
+                          diagScores(diagW) := bestCnt.asBits
+                          when(diagW < 39) {
+                            diagW := diagW + 1
+                            wstep := (diagW + 1).asBits.resized
+                            wserRstCnt := 5
+                            dllSweepDone := False
+                            scanOn := False
+                            shiftCalDone := False
+                            tryMode := 0
+                            wrMode := 0
+                            bestCnt := 0
+                            rcalib_tries := 0
+                            rclkpos := 0
+                            rclksel := 0
+                            bestRot := 0
+                            bistRewrite()
+                          } otherwise {
+                            // Sweep done: restore WRLVL wstep and run a clean normal
+                            // calibration pass via bistRewrite() so DLL/wser_rst settle
+                            // fully before memtest starts.
+                            diagActive := False
+                            diagDone := True
+                            wstep := wlSavedWstep
+                            wBase := wlSavedWstep
+                            wTry := 0
+                            wOffMag := 0
+                            wOffNeg := False
+                            bestWCnt := 0
+                            dbg_scoreT0 := B"4'hF"
+                            dbg_scoreT1 := B"4'hF"
+                            dbg_scoreT2 := B"4'hF"
+                            dbg_missMask := 0
+                            wserRstCnt := 5
+                            dllSweepDone := False
+                            scanOn := False
+                            shiftCalDone := False
+                            tryMode := 0
+                            wrMode := 0
+                            bestCnt := 0
+                            rcalib_tries := 0
+                            rclkpos := 0
+                            rclksel := 0
+                            bestRot := 0
+                            bistRewrite()
+                          }
+                        } elsewhen(!diagDone) {
+                          diagActive := True
+                          diagW := 0
+                          wstep := 0
+                          wserRstCnt := 5
+                          dllSweepDone := False
+                          scanOn := False
+                          shiftCalDone := False
+                          tryMode := 0
+                          wrMode := 0
+                          bestCnt := 0
+                          rcalib_tries := 0
+                          rclkpos := 0
+                          rclksel := 0
+                          bestRot := 0
+                          bistRewrite()
+                        } otherwise {
+                          doWStepRetry()
+                        }
+                      } else {
+                        doWStepRetry()
                       }
                     } else {
                       rcalib_done := True
@@ -2063,18 +2077,20 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
     bestWSel := 0
     bestWRot := 0
     bestWMode := 0
-    dbg_wlWstep := 0
-    dbg_wlFlags := 0
-    dbg_scoreT0 := B"4'hF"
-    dbg_scoreT1 := B"4'hF"
-    dbg_scoreT2 := B"4'hF"
-    dbg_missMask := 0
-    best0Miss := 0
-    bestWMiss := 0
-    diagActive := False
-    diagDone := False
-    diagW := 0
-    for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+    if (config.enableDebug) {
+      dbg_wlWstep := 0
+      dbg_wlFlags := 0
+      dbg_scoreT0 := B"4'hF"
+      dbg_scoreT1 := B"4'hF"
+      dbg_scoreT2 := B"4'hF"
+      dbg_missMask := 0
+      best0Miss := 0
+      bestWMiss := 0
+      diagActive := False
+      diagDone := False
+      diagW := 0
+      for (i <- 0 until 40) { diagScores(i) := B"4'hF" }
+    }
     rotScorer.resetScorer()
     training := True
     trainDone := False
@@ -2176,9 +2192,14 @@ class Ddr3ControllerCore(val config: Ddr3Config = Ddr3Config()) extends Componen
   io.best_rot         := bestRot
   io.best_score       := bestCnt
   io.dbg_state        := state.asBits
-  io.dbg_cal          := dbg_wlWstep ## dbg_wlFlags ## wrMode.asBits ## dbg_scoreT0 ## dbg_scoreT1 ## dbg_scoreT2 ## dbg_missMask
-  for (i <- 0 until 40) {
-    io.dbg_wsweep(i * 4 + 3 downto i * 4) := diagScores(i)
+  if (config.enableDebug) {
+    io.dbg_cal := dbg_wlWstep ## dbg_wlFlags ## wrMode.asBits ## dbg_scoreT0 ## dbg_scoreT1 ## dbg_scoreT2 ## dbg_missMask
+    for (i <- 0 until 40) {
+      io.dbg_wsweep(i * 4 + 3 downto i * 4) := diagScores(i)
+    }
+  } else {
+    io.dbg_cal    := 0
+    io.dbg_wsweep := 0
   }
 
   Ddr3FormalProps.bind(this)
