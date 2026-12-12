@@ -1,5 +1,6 @@
 # Local toolchains downloaded by setup.bat
 tools/
+tools-v2/
 *.tgz
 *.zip
 

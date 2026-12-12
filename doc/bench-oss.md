@@ -22,9 +22,9 @@ Each configuration was built from the exact same SpinalHDL RTL as the Gowin IDE 
 | :--- | :--- |
 | Top-level | Ddr3UartDemoTop (64-bit AXI4 @ 75.94 MHz, DDR3 @ 303.75 MHz) |
 | Bitstream | [demo/Ddr3UartDemoTop_oss.fs](../demo/Ddr3UartDemoTop_oss.fs) (4511 KiB) |
-| Resources | 7305 LUT, 2423 DFF, 0 BSRAM, PLL=X0Y9/PLL, fclk_rst_ffs=49 |
-| Fmax io_fclk | **623.83 MHz** (target 303.77 MHz — PASS) |
-| Fmax clkoutd | **93.40 MHz** (target 75.94 MHz — PASS) |
+| Resources | 5959 LUT, 2375 DFF, 0 BSRAM, PLL=X0Y9/PLL, fclk_rst_ffs=49 |
+| Fmax io_fclk | **482.63 MHz** (target 303.77 MHz — PASS) |
+| Fmax clkoutd | **94.74 MHz** (target 75.94 MHz — PASS) |
 
 ---
 
