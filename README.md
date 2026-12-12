@@ -42,54 +42,48 @@ All modes verified in Verilator (`ddr3.test`) and on physical Tang Primer 20K ha
 
 ## Quick PC ↔ DDR3 Demo (`demo/`)
 
-Ready-to-run bitstream + `pyserial` visualizer in [`demo/`](demo/) (**no Mill or Gowin IDE required**: just flash the prebuilt [`Ddr3UartDemoTop.fs`](demo/Ddr3UartDemoTop.fs) via [`demo_ddr3.py`](demo/demo_ddr3.py)):
+Ready-to-run bitstreams + `pyserial` visualizer in [`demo/`](demo/) (**no Mill or Gowin IDE required**): just run `setup.bat` and flash the prebuilt [`Ddr3UartDemoTop_oss.fs`](demo/Ddr3UartDemoTop_oss.fs) (open-source flow, default) or [`Ddr3UartDemoTop_ide.fs`](demo/Ddr3UartDemoTop_ide.fs) (`--ide`) via [`demo_ddr3.py`](demo/demo_ddr3.py):
 
 <p align="center">
   <a href="doc/demo.gif"><img src="doc/demo.gif" width="340" alt="Tang Primer 20K DDR3 Demo" /></a>
 </p>
 
 ```powershell
-# Flash prebuilt demo bitstream to SRAM, round-trip an RGB image + message in DDR3,
-# and display a live AXI4 Write/Read throughput & peak graph (COM8 @ 115200 baud)
+# 1. One-time setup (downloads Mill + OSS CAD Suite including openFPGALoader)
+setup.bat
+
+# 2. Flash the prebuilt OSS demo bitstream to SRAM, round-trip an RGB image + message in DDR3,
+#    and display a live AXI4 Write/Read throughput & peak graph (COM8 @ 115200 baud)
 .venv\Scripts\python.exe demo\demo_ddr3.py --flash --port COM8
 
 # Or run the 100-iteration workload + row-miss + scalar latency suite
 .venv\Scripts\python.exe demo\demo_ddr3.py --flash --workload --port COM8
-```
 
-*(To rebuild the demo bitstream from SpinalHDL sources: `python eda-flow.py --preset demo --skip-compile --flash openfpgaloader`.)*
+# Use --ide to flash the Gowin IDE prebuilt bitstream instead of the OSS default
+.venv\Scripts\python.exe demo\demo_ddr3.py --ide --flash --port COM8
+```
 
 > **Board tip:** if you re-flash SRAM repeatedly while the board stays powered and observe a data/calibration glitch, unplug and replug the USB cable to power-cycle the SDRAM/PHY cleanly before running `--flash`.
 
-## Quickstart & Commands (Windows)
+## Quickstart & Toolchains (Windows)
+
+- **Open-Source Toolchain (Yosys + nextpnr-himbaechel + Apicula)**: see [doc/gowin-OSS.md](doc/gowin-OSS.md)
+- **Gowin EDA Toolchain (Proprietary IDE)**: see [doc/gowin-IDE.md](doc/gowin-IDE.md)
+
+Common SpinalHDL commands:
 
 ```powershell
 setup.bat                                           # Downloads Mill + OSS CAD Suite (Verilator, openFPGALoader)
 
 .\mill.bat -i ddr3.runMain ddr3.Ddr3Gen             # Generate Verilog in hw/gen/ (flags: --32 | --128, --cdc, --outstanding N)
 .\mill.bat -i ddr3.test                             # Run all Verilator unit tests (24 tests)
-
-python eda-flow.py --preset ddr3 --skip-compile     # Headless Gowin synthesis & PnR -> build_eda/impl/pnr/
-python fpga_run.py --timeout 12 --pass-target 0     # Flash SRAM & verify live UART memtest
-```
-
-## Repository Structure
-
-```text
-├── ddr3/src/ddr3/      # SpinalHDL sources (config/, phy/, core/, axi/, board/TangPrimer20kDdr3.scala, examples/)
-├── ddr3/test/          # Verilator unit tests & formal properties (Ddr3FormalProof)
-├── demo/               # Prebuilt Ddr3UartDemoTop.fs + demo_ddr3.py (UART round-trip + live MB/s graph)
-├── doc/                # Design docs, benchmark reports (bench-IDE.md, bench-oss.md) & demo GIF (demo.gif)
-├── hw/gen/             # Pre-generated Verilog (Ddr3Controller, Ddr3Axi4, TangPrimer20kDdr3, Ddr3TesterTop, Ddr3UartDemoTop)
-├── src/                # Tang Primer 20K constraints (tang20k.cst, ddr3.sdc) & Gowin_rPLL
-├── eda-flow.py         # Headless Gowin synthesis, PnR & flash helper (--preset ddr3 | demo)
-└── fpga_run.py         # FPGA SRAM/Flash programmer & UART test monitor
 ```
 
 ## Acknowledgments
 
 This project would not have been possible without:
 - **[SpinalHDL](https://spinalhdl.github.io/SpinalDoc-RTD/)** for its expressive Scala-based hardware description, `Axi4` / `Axi4CC` ecosystem, and SpinalSim/Verilator integration.
+- **[Yosys](https://yosyshq.net/yosys/)**, **[nextpnr-himbaechel](https://github.com/YosysHQ/nextpnr)**, and **[Apicula](https://github.com/YosysHQ/apicula)** for the open-source FPGA synthesis, place-and-route, and Gowin bitstream packing toolchain.
 - **[nand2mario/ddr3-tang-primer-20k](https://github.com/nand2mario/ddr3-tang-primer-20k)** for the foundational Tang Primer 20K pin constraints, PLL setup, and reference Gowin DDR3 PHY bring-up.
 - **LLM coding assistants** that greatly helped throughout architecture, bring-up, debugging, and verification: **Gemini** (via **Antigravity**) and **DeepSeek** (via **OpenCode**).
 
