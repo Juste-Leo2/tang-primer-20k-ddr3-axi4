@@ -14,9 +14,9 @@ set "UV_VER=0.13.15"
 set "UV_URL=https://github.com/astral-sh/uv/releases/download/%UV_VER%/uv-x86_64-pc-windows-msvc.zip"
 
 set "OSS_DIR=%TOOLS_DIR%\oss-cad-suite"
-set "OSS_REL=2026-12-11"
-set "OSS_TAG=20261211"
-set "OSS_URL=https://github.com/YosysHQ/oss-cad-suite-build/releases/download/%OSS_REL%/oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
+set "OSS_REL=2026-12-12-ddr3"
+set "OSS_TAG=20261212ddr3"
+set "OSS_URL=https://github.com/Juste-Leo2/spinalML-toolchain/releases/download/%OSS_REL%/oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
 set "OSS_MARKER=%OSS_DIR%\.oss-cad-suite-version"
 set "OFL_EXE=%OSS_DIR%\bin\openFPGALoader.exe"
 

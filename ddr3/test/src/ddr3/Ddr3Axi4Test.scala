@@ -43,7 +43,7 @@ class Ddr3Axi4SimHarness(val axiConfig: Axi4Config, val config: Ddr3Config) exte
 class Ddr3Axi4Test extends AnyFunSuite {
   test("DDR3 AXI4 64-bit Frontend - SpinalML compatible") {
     val axi64Config = Axi4Config(addressWidth = 32, dataWidth = 64, idWidth = 4)
-    val simConfig = SimConfig.withWave
+    val simConfig = if (sys.env.contains("SIM_WAVE")) SimConfig.withFstWave else SimConfig
     simConfig.compile(new Ddr3Axi4SimHarness(axi64Config, Ddr3Config(isSimulation = true))).doSim { dut =>
       dut.clockDomain.forkStimulus(period = 10)
 
