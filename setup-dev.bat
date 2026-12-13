@@ -36,9 +36,9 @@ if exist "%MILL_BAT%" (
 echo.
 
 :: 3. Setup oss-cad-suite
-set "OSS_REL=2026-09-06"
-set "OSS_TAG=20260906"
-set "OSS_URL=https://github.com/YosysHQ/oss-cad-suite-build/releases/download/%OSS_REL%/oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
+set "OSS_REL=2026-12-12-ddr3"
+set "OSS_TAG=20261212ddr3"
+set "OSS_URL=https://github.com/Juste-Leo2/spinalML-toolchain/releases/download/%OSS_REL%/oss-cad-suite-windows-x64-%OSS_TAG%.tgz"
 set "OSS_MARKER=%OSS_DIR%\.oss-cad-suite-version"
 
 echo [3/4] Setting up oss-cad-suite (%OSS_REL%) - Icarus Verilog, Verilator, Yosys, nextpnr, Apicula...

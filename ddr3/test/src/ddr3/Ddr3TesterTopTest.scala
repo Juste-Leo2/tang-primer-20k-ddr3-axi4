@@ -86,7 +86,7 @@ class Ddr3TesterTopTest extends AnyFunSuite {
   private def runTesterSim(dataWidth: Int): Unit = {
     val axiConfig  = Axi4Config(addressWidth = 32, dataWidth = dataWidth, idWidth = 4)
     val testBursts = 4
-    val simConfig  = SimConfig.withWave
+    val simConfig  = if (sys.env.contains("SIM_WAVE")) SimConfig.withFstWave else SimConfig
 
     simConfig.compile(new Ddr3TesterSimHarness(axiConfig, Ddr3Config(isSimulation = true), testBursts)).doSim { dut =>
       dut.clockDomain.forkStimulus(period = 10)
