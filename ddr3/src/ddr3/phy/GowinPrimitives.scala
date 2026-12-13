@@ -11,7 +11,8 @@ import spinal.core._
  * - IDES8_MEM: 1:8 Input DeSerDes with DQS FIFO
  * - OSER8: 8:1 Output SerDes for command and address lines
  * - IOBUF: Bidirectional I/O buffer for DQ and DQS
- * - Gowin_rPLL: PLL generating 400 MHz (fclk), 400 MHz 90-deg (ck), 100 MHz (pclk)
+ * - rPLL: Gowin GW2A rPLL hardware primitive
+ * - Gowin_rPLL: 303.75 MHz fclk / 75.9375 MHz pclk PLL wrapper for Tang Primer 20K
  */
 
 class DLL extends BlackBox {
@@ -142,13 +143,73 @@ class IOBUF extends BlackBox {
   noIoPrefix()
 }
 
-class Gowin_rPLL extends BlackBox {
+class rPLL extends BlackBox {
+  addGeneric("FCLKIN", "27")
+  addGeneric("DYN_IDIV_SEL", "false")
+  addGeneric("IDIV_SEL", 3)
+  addGeneric("DYN_FBDIV_SEL", "false")
+  addGeneric("FBDIV_SEL", 44)
+  addGeneric("DYN_ODIV_SEL", "false")
+  addGeneric("ODIV_SEL", 2)
+  addGeneric("PSDA_SEL", "0100")
+  addGeneric("DYN_DA_EN", "false")
+  addGeneric("DUTYDA_SEL", "1000")
+  addGeneric("CLKOUT_FT_DIR", B"1'b1")
+  addGeneric("CLKOUTP_FT_DIR", B"1'b1")
+  addGeneric("CLKOUT_DLY_STEP", 0)
+  addGeneric("CLKOUTP_DLY_STEP", 0)
+  addGeneric("CLKFB_SEL", "internal")
+  addGeneric("CLKOUT_BYPASS", "false")
+  addGeneric("CLKOUTP_BYPASS", "false")
+  addGeneric("CLKOUTD_BYPASS", "false")
+  addGeneric("DYN_SDIV_SEL", 4)
+  addGeneric("CLKOUTD_SRC", "CLKOUT")
+  addGeneric("CLKOUTD3_SRC", "CLKOUT")
+  addGeneric("DEVICE", "GW2A-18C")
+
   val io = new Bundle {
-    val clkin   = in Bool()
-    val clkout  = out Bool() // fclk ~400 MHz
-    val clkoutp = out Bool() // ck 90-degree shifted
-    val clkoutd = out Bool() // pclk ~100 MHz
-    val lock    = out Bool()
+    val CLKIN    = in Bool()
+    val CLKFB    = in Bool()
+    val RESET    = in Bool()
+    val RESET_P  = in Bool()
+    val FBDSEL   = in Bits(6 bits)
+    val IDSEL    = in Bits(6 bits)
+    val ODSEL    = in Bits(6 bits)
+    val PSDA     = in Bits(4 bits)
+    val DUTYDA   = in Bits(4 bits)
+    val FDLY     = in Bits(4 bits)
+    val CLKOUT   = out Bool()
+    val LOCK     = out Bool()
+    val CLKOUTP  = out Bool()
+    val CLKOUTD  = out Bool()
+    val CLKOUTD3 = out Bool()
   }
   noIoPrefix()
+}
+
+class Gowin_rPLL extends Component {
+  val io = new Bundle {
+    val clkin   = in Bool()
+    val clkout  = out Bool() // fclk ~303.75 MHz
+    val clkoutp = out Bool() // ck 90-degree shifted
+    val clkoutd = out Bool() // pclk ~75.9375 MHz
+    val lock    = out Bool()
+  }
+
+  val rpll_inst = new rPLL()
+  rpll_inst.io.CLKIN   := io.clkin
+  rpll_inst.io.CLKFB   := False
+  rpll_inst.io.RESET   := False
+  rpll_inst.io.RESET_P := False
+  rpll_inst.io.FBDSEL  := B(0, 6 bits)
+  rpll_inst.io.IDSEL   := B(0, 6 bits)
+  rpll_inst.io.ODSEL   := B(0, 6 bits)
+  rpll_inst.io.PSDA    := B(0, 4 bits)
+  rpll_inst.io.DUTYDA  := B(0, 4 bits)
+  rpll_inst.io.FDLY    := B(0, 4 bits)
+
+  io.clkout  := rpll_inst.io.CLKOUT
+  io.clkoutp := rpll_inst.io.CLKOUTP
+  io.clkoutd := rpll_inst.io.CLKOUTD
+  io.lock    := rpll_inst.io.LOCK
 }

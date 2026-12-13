@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : Ddr3UartDemoTop
-// Git hash  : c55671c4775a8bf1dedc86c09add2d6ddf155523
-// Date      : 12/12/2026, 17:41:13
+// Git hash  : 3ac6cb353039119c0ed19002d351995977e2ae1d
+// Date      : 13/12/2026, 21:10:45
 
 `timescale 1ns/1ps
 
@@ -64,7 +64,7 @@ module Ddr3UartDemoTop (
   wire                ddr3_io_pad_DDR3_CKE;
   wire                ddr3_io_pad_DDR3_nRESET;
   wire                ddr3_io_pad_DDR3_ODT;
-  wire                ddr3_clkoutd;
+  wire                ddr3_io_clkoutd;
   wire                ddr3__zz_2;
   wire                hostArea_uartBridge_io_axi_ar_valid;
   wire       [31:0]   hostArea_uartBridge_io_axi_ar_payload_addr;
@@ -168,7 +168,7 @@ module Ddr3UartDemoTop (
     .io_pad_DDR3_CKE            (ddr3_io_pad_DDR3_CKE                             ), //o
     .io_pad_DDR3_nRESET         (ddr3_io_pad_DDR3_nRESET                          ), //o
     .io_pad_DDR3_ODT            (ddr3_io_pad_DDR3_ODT                             ), //o
-    .clkoutd                    (ddr3_clkoutd                                     ), //o
+    .io_clkoutd                 (ddr3_io_clkoutd                                  ), //o
     ._zz_2                      (ddr3__zz_2                                       )  //o
   );
   Ddr3UartBridge hostArea_uartBridge (
@@ -216,7 +216,7 @@ module Ddr3UartDemoTop (
     .io_uart_txp              (hostArea_uartBridge_io_uart_txp                  ), //o
     .io_busy                  (hostArea_uartBridge_io_busy                      ), //o
     .io_cmd_count             (hostArea_uartBridge_io_cmd_count[3:0]            ), //o
-    .clkoutd                  (ddr3_clkoutd                                     ), //i
+    .io_clkoutd               (ddr3_io_clkoutd                                  ), //i
     ._zz_1                    (ddr3__zz_2                                       )  //i
   );
   assign DDR3_DM = ddr3_io_pad_DDR3_DM;
@@ -289,7 +289,7 @@ module Ddr3UartBridge (
   output wire          io_uart_txp,
   output wire          io_busy,
   output wire [3:0]    io_cmd_count,
-  input  wire          clkoutd,
+  input  wire          io_clkoutd,
   input  wire          _zz_1
 );
   localparam S_IDLE = 5'd0;
@@ -477,7 +477,7 @@ module Ddr3UartBridge (
     .io_rxd          (io_uart_rxp            ), //i
     .io_read_valid   (rx_io_read_valid       ), //o
     .io_read_payload (rx_io_read_payload[7:0]), //o
-    .clkoutd         (clkoutd                ), //i
+    .io_clkoutd      (io_clkoutd             ), //i
     ._zz_1           (_zz_1                  )  //i
   );
   UartTx tx (
@@ -486,7 +486,7 @@ module Ddr3UartBridge (
     .io_write_payload (tx_io_write_payload[7:0]), //i
     .io_txd           (tx_io_txd               ), //o
     .io_busy          (tx_io_busy              ), //o
-    .clkoutd          (clkoutd                 ), //i
+    .io_clkoutd       (io_clkoutd              ), //i
     ._zz_1            (_zz_1                   )  //i
   );
   always @(*) begin
@@ -873,7 +873,7 @@ module Ddr3UartBridge (
   assign when_Ddr3UartDemoTop_l509 = (pRdBurstIdx == bBurstsM1);
   assign when_Ddr3UartDemoTop_l518 = ((pBDone || (io_axi_b_fire && (pBIdx == bBurstsM1))) && (pRDone || ((io_axi_r_fire && (pRdBeatCnt == bBeatsM1)) && (pRdBurstIdx == bBurstsM1))));
   assign when_Ddr3UartDemoTop_l528 = (byteIdx == 4'b1000);
-  always @(posedge clkoutd or posedge _zz_1) begin
+  always @(posedge io_clkoutd or posedge _zz_1) begin
     if(_zz_1) begin
       state <= S_IDLE;
       isWrite <= 1'b0;
@@ -1383,14 +1383,14 @@ module TangPrimer20kDdr3 (
   output wire          io_pad_DDR3_CKE,
   output wire          io_pad_DDR3_nRESET,
   output wire          io_pad_DDR3_ODT,
-  output wire          clkoutd,
+  output wire          io_clkoutd,
   output wire          _zz_2
 );
 
-  wire                pll_clkout;
-  wire                pll_clkoutp;
-  wire                pll_clkoutd;
-  wire                pll_lock;
+  wire                pll_io_clkout;
+  wire                pll_io_clkoutp;
+  wire                pll_io_clkoutd;
+  wire                pll_io_lock;
   wire                ddr3_io_axi_ar_ready;
   wire                ddr3_io_axi_aw_ready;
   wire                ddr3_io_axi_w_ready;
@@ -1432,16 +1432,16 @@ module TangPrimer20kDdr3 (
   wire                _zz_1;
 
   Gowin_rPLL pll (
-    .clkin   (io_sys_clk ), //i
-    .clkout  (pll_clkout ), //o
-    .clkoutp (pll_clkoutp), //o
-    .clkoutd (pll_clkoutd), //o
-    .lock    (pll_lock   )  //o
+    .io_clkin   (io_sys_clk    ), //i
+    .io_clkout  (pll_io_clkout ), //o
+    .io_clkoutp (pll_io_clkoutp), //o
+    .io_clkoutd (pll_io_clkoutd), //o
+    .io_lock    (pll_io_lock   )  //o
   );
   Ddr3Axi4 ddr3 (
-    .io_pclk                  (pll_clkoutd                     ), //i
-    .io_fclk                  (pll_clkout                      ), //i
-    .io_ck                    (pll_clkoutp                     ), //i
+    .io_pclk                  (pll_io_clkoutd                  ), //i
+    .io_fclk                  (pll_io_clkout                   ), //i
+    .io_ck                    (pll_io_clkoutp                  ), //i
     .io_resetn                (globalResetn                    ), //i
     .io_axi_aw_valid          (io_axi_aw_valid                 ), //i
     .io_axi_aw_ready          (ddr3_io_axi_aw_ready            ), //o
@@ -1511,13 +1511,13 @@ module TangPrimer20kDdr3 (
     _zz_when_TangPrimer20kDdr3_l58 = 16'h0;
   end
 
-  assign when_TangPrimer20kDdr3_l58 = (pll_lock && (_zz_when_TangPrimer20kDdr3_l58 != 16'hffff));
-  assign when_TangPrimer20kDdr3_l60 = (! pll_lock);
+  assign when_TangPrimer20kDdr3_l58 = (pll_io_lock && (_zz_when_TangPrimer20kDdr3_l58 != 16'hffff));
+  assign when_TangPrimer20kDdr3_l60 = (! pll_io_lock);
   assign porDone = (_zz_when_TangPrimer20kDdr3_l58 == 16'hffff);
   assign globalResetn = (io_sys_resetn && porDone);
-  assign io_clk_out = pll_clkoutd;
+  assign io_clk_out = pll_io_clkoutd;
   assign io_rstn_out = globalResetn;
-  assign io_pll_lock = pll_lock;
+  assign io_pll_lock = pll_io_lock;
   assign _zz_1 = (! globalResetn);
   assign io_axi_aw_ready = ddr3_io_axi_aw_ready;
   assign io_axi_w_ready = ddr3_io_axi_w_ready;
@@ -1553,9 +1553,9 @@ module TangPrimer20kDdr3 (
   assign io_status_dbg_state = ddr3_io_dbg_state;
   assign io_status_dbg_cal = ddr3_io_dbg_cal;
   assign io_status_dbg_wsweep = ddr3_io_dbg_wsweep;
-  assign clkoutd = pll_clkoutd;
+  assign io_clkoutd = pll_io_clkoutd;
   assign _zz_2 = _zz_1;
-  always @(posedge pll_clkoutd) begin
+  always @(posedge pll_io_clkoutd) begin
     if(when_TangPrimer20kDdr3_l58) begin
       _zz_when_TangPrimer20kDdr3_l58 <= (_zz_when_TangPrimer20kDdr3_l58 + 16'h0001);
     end else begin
@@ -1574,7 +1574,7 @@ module UartTx (
   input  wire [7:0]    io_write_payload,
   output wire          io_txd,
   output wire          io_busy,
-  input  wire          clkoutd,
+  input  wire          io_clkoutd,
   input  wire          _zz_1
 );
 
@@ -1590,7 +1590,7 @@ module UartTx (
   assign io_write_ready = (state == 4'b0000);
   assign io_txd = txdReg;
   assign when_UartTx_l40 = (state == 4'b0000);
-  always @(posedge clkoutd or posedge _zz_1) begin
+  always @(posedge io_clkoutd or posedge _zz_1) begin
     if(_zz_1) begin
       bitCounter <= 10'h0;
       state <= 4'b0000;
@@ -1667,7 +1667,7 @@ module UartRx (
   input  wire          io_rxd,
   output wire          io_read_valid,
   output wire [7:0]    io_read_payload,
-  input  wire          clkoutd,
+  input  wire          io_clkoutd,
   input  wire          _zz_1
 );
 
@@ -1693,7 +1693,7 @@ module UartRx (
   assign when_UartRx_l51 = (cnt == 10'h0);
   assign when_UartRx_l54 = (bitIdx == 3'b111);
   assign when_UartRx_l64 = (cnt == 10'h0);
-  always @(posedge clkoutd or posedge _zz_1) begin
+  always @(posedge io_clkoutd or posedge _zz_1) begin
     if(_zz_1) begin
       io_rxd_regNext <= 1'b1;
       rxSync <= 1'b1;
@@ -1991,6 +1991,67 @@ module Ddr3Axi4 (
   assign io_dbg_state = area_ctrl_io_dbg_state;
   assign io_dbg_cal = area_ctrl_io_dbg_cal;
   assign io_dbg_wsweep = area_ctrl_io_dbg_wsweep;
+
+endmodule
+
+module Gowin_rPLL (
+  input  wire          io_clkin,
+  output wire          io_clkout,
+  output wire          io_clkoutp,
+  output wire          io_clkoutd,
+  output wire          io_lock
+);
+
+  wire                rpll_inst_CLKOUT;
+  wire                rpll_inst_LOCK;
+  wire                rpll_inst_CLKOUTP;
+  wire                rpll_inst_CLKOUTD;
+  wire                rpll_inst_CLKOUTD3;
+
+  rPLL #(
+    .FCLKIN           ("27"      ),
+    .DYN_IDIV_SEL     ("false"   ),
+    .IDIV_SEL         (3         ),
+    .DYN_FBDIV_SEL    ("false"   ),
+    .FBDIV_SEL        (44        ),
+    .DYN_ODIV_SEL     ("false"   ),
+    .ODIV_SEL         (2         ),
+    .PSDA_SEL         ("0100"    ),
+    .DYN_DA_EN        ("false"   ),
+    .DUTYDA_SEL       ("1000"    ),
+    .CLKOUT_FT_DIR    (1'b1      ),
+    .CLKOUTP_FT_DIR   (1'b1      ),
+    .CLKOUT_DLY_STEP  (0         ),
+    .CLKOUTP_DLY_STEP (0         ),
+    .CLKFB_SEL        ("internal"),
+    .CLKOUT_BYPASS    ("false"   ),
+    .CLKOUTP_BYPASS   ("false"   ),
+    .CLKOUTD_BYPASS   ("false"   ),
+    .DYN_SDIV_SEL     (4         ),
+    .CLKOUTD_SRC      ("CLKOUT"  ),
+    .CLKOUTD3_SRC     ("CLKOUT"  ),
+    .DEVICE           ("GW2A-18C")
+  ) rpll_inst (
+    .CLKIN    (io_clkin          ), //i
+    .CLKFB    (1'b0              ), //i
+    .RESET    (1'b0              ), //i
+    .RESET_P  (1'b0              ), //i
+    .FBDSEL   (6'h0              ), //i
+    .IDSEL    (6'h0              ), //i
+    .ODSEL    (6'h0              ), //i
+    .PSDA     (4'b0000           ), //i
+    .DUTYDA   (4'b0000           ), //i
+    .FDLY     (4'b0000           ), //i
+    .CLKOUT   (rpll_inst_CLKOUT  ), //o
+    .LOCK     (rpll_inst_LOCK    ), //o
+    .CLKOUTP  (rpll_inst_CLKOUTP ), //o
+    .CLKOUTD  (rpll_inst_CLKOUTD ), //o
+    .CLKOUTD3 (rpll_inst_CLKOUTD3)  //o
+  );
+  assign io_clkout = rpll_inst_CLKOUT;
+  assign io_clkoutp = rpll_inst_CLKOUTP;
+  assign io_clkoutd = rpll_inst_CLKOUTD;
+  assign io_lock = rpll_inst_LOCK;
 
 endmodule
 

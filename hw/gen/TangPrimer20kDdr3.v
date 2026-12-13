@@ -1,7 +1,7 @@
 // Generator : SpinalHDL v1.15.0    git head : 05a01af3d3345aa0afcaad8e0186dde13a359db2
 // Component : TangPrimer20kDdr3
-// Git hash  : c55671c4775a8bf1dedc86c09add2d6ddf155523
-// Date      : 12/12/2026, 17:41:11
+// Git hash  : 3ac6cb353039119c0ed19002d351995977e2ae1d
+// Date      : 13/12/2026, 21:10:43
 
 `timescale 1ns/1ps
 
@@ -77,10 +77,10 @@ module TangPrimer20kDdr3 (
   output wire          io_pad_DDR3_ODT
 );
 
-  wire                pll_clkout;
-  wire                pll_clkoutp;
-  wire                pll_clkoutd;
-  wire                pll_lock;
+  wire                pll_io_clkout;
+  wire                pll_io_clkoutp;
+  wire                pll_io_clkoutd;
+  wire                pll_io_lock;
   wire                ddr3_io_axi_ar_ready;
   wire                ddr3_io_axi_aw_ready;
   wire                ddr3_io_axi_w_ready;
@@ -121,16 +121,16 @@ module TangPrimer20kDdr3 (
   wire                globalResetn;
 
   Gowin_rPLL pll (
-    .clkin   (io_sys_clk ), //i
-    .clkout  (pll_clkout ), //o
-    .clkoutp (pll_clkoutp), //o
-    .clkoutd (pll_clkoutd), //o
-    .lock    (pll_lock   )  //o
+    .io_clkin   (io_sys_clk    ), //i
+    .io_clkout  (pll_io_clkout ), //o
+    .io_clkoutp (pll_io_clkoutp), //o
+    .io_clkoutd (pll_io_clkoutd), //o
+    .io_lock    (pll_io_lock   )  //o
   );
   Ddr3Axi4 ddr3 (
-    .io_pclk                  (pll_clkoutd                     ), //i
-    .io_fclk                  (pll_clkout                      ), //i
-    .io_ck                    (pll_clkoutp                     ), //i
+    .io_pclk                  (pll_io_clkoutd                  ), //i
+    .io_fclk                  (pll_io_clkout                   ), //i
+    .io_ck                    (pll_io_clkoutp                  ), //i
     .io_resetn                (globalResetn                    ), //i
     .io_axi_aw_valid          (io_axi_aw_valid                 ), //i
     .io_axi_aw_ready          (ddr3_io_axi_aw_ready            ), //o
@@ -200,13 +200,13 @@ module TangPrimer20kDdr3 (
     _zz_when_TangPrimer20kDdr3_l58 = 16'h0;
   end
 
-  assign when_TangPrimer20kDdr3_l58 = (pll_lock && (_zz_when_TangPrimer20kDdr3_l58 != 16'hffff));
-  assign when_TangPrimer20kDdr3_l60 = (! pll_lock);
+  assign when_TangPrimer20kDdr3_l58 = (pll_io_lock && (_zz_when_TangPrimer20kDdr3_l58 != 16'hffff));
+  assign when_TangPrimer20kDdr3_l60 = (! pll_io_lock);
   assign porDone = (_zz_when_TangPrimer20kDdr3_l58 == 16'hffff);
   assign globalResetn = (io_sys_resetn && porDone);
-  assign io_clk_out = pll_clkoutd;
+  assign io_clk_out = pll_io_clkoutd;
   assign io_rstn_out = globalResetn;
-  assign io_pll_lock = pll_lock;
+  assign io_pll_lock = pll_io_lock;
   assign io_axi_aw_ready = ddr3_io_axi_aw_ready;
   assign io_axi_w_ready = ddr3_io_axi_w_ready;
   assign io_axi_b_valid = ddr3_io_axi_b_valid;
@@ -241,7 +241,7 @@ module TangPrimer20kDdr3 (
   assign io_status_dbg_state = ddr3_io_dbg_state;
   assign io_status_dbg_cal = ddr3_io_dbg_cal;
   assign io_status_dbg_wsweep = ddr3_io_dbg_wsweep;
-  always @(posedge pll_clkoutd) begin
+  always @(posedge pll_io_clkoutd) begin
     if(when_TangPrimer20kDdr3_l58) begin
       _zz_when_TangPrimer20kDdr3_l58 <= (_zz_when_TangPrimer20kDdr3_l58 + 16'h0001);
     end else begin
@@ -491,6 +491,67 @@ module Ddr3Axi4 (
   assign io_dbg_state = area_ctrl_io_dbg_state;
   assign io_dbg_cal = area_ctrl_io_dbg_cal;
   assign io_dbg_wsweep = area_ctrl_io_dbg_wsweep;
+
+endmodule
+
+module Gowin_rPLL (
+  input  wire          io_clkin,
+  output wire          io_clkout,
+  output wire          io_clkoutp,
+  output wire          io_clkoutd,
+  output wire          io_lock
+);
+
+  wire                rpll_inst_CLKOUT;
+  wire                rpll_inst_LOCK;
+  wire                rpll_inst_CLKOUTP;
+  wire                rpll_inst_CLKOUTD;
+  wire                rpll_inst_CLKOUTD3;
+
+  rPLL #(
+    .FCLKIN           ("27"      ),
+    .DYN_IDIV_SEL     ("false"   ),
+    .IDIV_SEL         (3         ),
+    .DYN_FBDIV_SEL    ("false"   ),
+    .FBDIV_SEL        (44        ),
+    .DYN_ODIV_SEL     ("false"   ),
+    .ODIV_SEL         (2         ),
+    .PSDA_SEL         ("0100"    ),
+    .DYN_DA_EN        ("false"   ),
+    .DUTYDA_SEL       ("1000"    ),
+    .CLKOUT_FT_DIR    (1'b1      ),
+    .CLKOUTP_FT_DIR   (1'b1      ),
+    .CLKOUT_DLY_STEP  (0         ),
+    .CLKOUTP_DLY_STEP (0         ),
+    .CLKFB_SEL        ("internal"),
+    .CLKOUT_BYPASS    ("false"   ),
+    .CLKOUTP_BYPASS   ("false"   ),
+    .CLKOUTD_BYPASS   ("false"   ),
+    .DYN_SDIV_SEL     (4         ),
+    .CLKOUTD_SRC      ("CLKOUT"  ),
+    .CLKOUTD3_SRC     ("CLKOUT"  ),
+    .DEVICE           ("GW2A-18C")
+  ) rpll_inst (
+    .CLKIN    (io_clkin          ), //i
+    .CLKFB    (1'b0              ), //i
+    .RESET    (1'b0              ), //i
+    .RESET_P  (1'b0              ), //i
+    .FBDSEL   (6'h0              ), //i
+    .IDSEL    (6'h0              ), //i
+    .ODSEL    (6'h0              ), //i
+    .PSDA     (4'b0000           ), //i
+    .DUTYDA   (4'b0000           ), //i
+    .FDLY     (4'b0000           ), //i
+    .CLKOUT   (rpll_inst_CLKOUT  ), //o
+    .LOCK     (rpll_inst_LOCK    ), //o
+    .CLKOUTP  (rpll_inst_CLKOUTP ), //o
+    .CLKOUTD  (rpll_inst_CLKOUTD ), //o
+    .CLKOUTD3 (rpll_inst_CLKOUTD3)  //o
+  );
+  assign io_clkout = rpll_inst_CLKOUT;
+  assign io_clkoutp = rpll_inst_CLKOUTP;
+  assign io_clkoutd = rpll_inst_CLKOUTD;
+  assign io_lock = rpll_inst_LOCK;
 
 endmodule
 

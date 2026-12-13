@@ -79,13 +79,13 @@ PRESETS = {
     # preset -> (compile flags, top, file list (repo-rel), envelope, base)
     "ddr3": (
         [], "Ddr3TesterTop",
-        ["hw/gen/Ddr3TesterTop.v", "src/gowin_rpll/gowin_rpll.v",
+        ["hw/gen/Ddr3TesterTop.v",
          "src/tang20k.cst", "src/ddr3.sdc"],
         EXPECTED, "Ddr3TesterTop",
     ),
     "demo": (
         [], "Ddr3UartDemoTop",
-        ["hw/gen/Ddr3UartDemoTop.v", "src/gowin_rpll/gowin_rpll.v",
+        ["hw/gen/Ddr3UartDemoTop.v",
          "src/tang20k.cst", "src/ddr3.sdc"],
         EXPECTED, "Ddr3UartDemoTop",
     ),

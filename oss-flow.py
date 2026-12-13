@@ -29,13 +29,13 @@ PRESETS = {
     "ddr3": (
         "Ddr3TesterTop",
         "hw/gen/Ddr3TesterTop.v",
-        ["src/gowin_rpll/gowin_rpll.v"],
+        [],
         "src/tang20k_nextpnr.cst",
     ),
     "demo": (
         "Ddr3UartDemoTop",
         "hw/gen/Ddr3UartDemoTop.v",
-        ["src/gowin_rpll/gowin_rpll.v"],
+        [],
         "src/tang20k_nextpnr.cst",
     ),
 }
