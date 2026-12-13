@@ -6,7 +6,7 @@ import spinal.core.sim._
 
 class Ddr3ControllerCoreTest extends AnyFunSuite {
   test("DDR3 Controller Initialization, Write and Read BL8") {
-    val simConfig = SimConfig.withWave
+    val simConfig = if (sys.env.contains("SIM_WAVE")) SimConfig.withFstWave else SimConfig
     simConfig.compile(new Ddr3ControllerCore(Ddr3Config(isSimulation = true))).doSim { dut =>
       dut.clockDomain.forkStimulus(period = 10) // 100 MHz pclk = 10ns period
 
